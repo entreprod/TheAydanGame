@@ -271,10 +271,39 @@
   body.light .letters button.chosen{background:var(--red);color:#fff0f0;border-color:var(--red)}
   body.light .win{background:rgba(15,140,70,.08);border-color:#138f4a;color:#138f4a}
   body.light .terms-btn{background:rgba(196,26,26,.06)}
+
+  /* ── Ligne « Mise à jour » ─────────────────────────────── */
+  .update-line{
+    position:fixed;top:7px;left:0;right:0;z-index:60;text-align:center;
+    font-size:11px;letter-spacing:.03em;color:rgba(200,154,154,.45);
+    pointer-events:none;padding:0 72px;
+  }
+  body.light .update-line{color:rgba(122,53,53,.5)}
+
+  /* ── « actuel » + aide par règle ───────────────────────── */
+  .rule-now{
+    margin-left:auto;font-size:11.5px;font-weight:700;padding:2px 8px;
+    border-radius:999px;white-space:nowrap;flex:0 0 auto;
+  }
+  .bad .rule-now{background:rgba(255,45,45,.13);color:var(--red-soft)}
+  .ok .rule-now{background:rgba(40,209,124,.14);color:var(--green)}
+  .rule-help{
+    flex:0 0 auto;width:20px;height:20px;border-radius:50%;cursor:pointer;padding:0;
+    border:1px solid var(--red-dim);background:transparent;color:var(--red-soft);
+    font:800 12px/1 inherit;display:grid;place-items:center;
+  }
+  .rule-help:hover{background:var(--red-dim);color:#ffdede}
+  .ok .rule-help{border-color:rgba(40,209,124,.4);color:var(--green)}
+  .rule-hint{
+    margin:2px 0 8px;padding:8px 11px;border-radius:9px;font-size:13px;line-height:1.45;
+    background:rgba(255,45,45,.06);border:1px dashed var(--red-dim);color:var(--muted);
+  }
+  .ok .rule-hint{background:rgba(40,209,124,.06);border-color:rgba(40,209,124,.3)}
 </style>
 </head>
 <body>
 <canvas id="grid"></canvas>
+<div class="update-line" id="update-line"></div>
 
 <button id="menu-toggle" aria-label="Menu des jeux" title="Jeux">
   <svg viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
@@ -378,6 +407,37 @@ function moonEmoji(){const ref=Date.UTC(2000,0,6,18,14),syn=29.530588853;let f=(
 const DAYS_EN=['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
 function dayNow(){return DAYS_EN[new Date().getDay()];}
 
+/* --- helpers supplémentaires (jeux étendus) --- */
+function cnt(s,re){return ((s||'').match(re)||[]).length;}
+function vowels(s){return cnt(s,/[aeiouy]/gi);}
+function consonants(s){return cnt(s,/[bcdfghjklmnpqrstvwxz]/gi);}
+function words(s){return ((s||'').trim().match(/\S+/g)||[]).length;}
+function upper(s){return cnt(s,/[A-Z]/g);}
+function digs(s){return cnt(s,/\d/g);}
+function distinctSpecs(s){return new Set((s||'').match(/[^a-zA-Z0-9\s]/g)||[]).size;}
+function emojis(s){return ((s||'').match(/\p{Extended_Pictographic}/gu)||[]).length;}
+function chN(s,ch){return (s||'').toLowerCase().split(ch).length-1;}
+function hasDouble(s){return /([a-z])\1/i.test(s||'');}
+function isSquare(n){n=+n;return Number.isInteger(n)&&n>=0&&Number.isInteger(Math.sqrt(n));}
+function isPalinNum(x){x=''+x;return x.length>0&&x===[...x].reverse().join('');}
+function found(s,arr){const l=(s||'').toLowerCase();return arr.find(x=>l.includes(x))||'';}
+function curYear(){return new Date().getFullYear();}
+
+/* --- listes de mots partagées --- */
+const COLORS=['red','blue','green','yellow','black','white','pink','orange','purple','brown','gray','gold','silver','cyan'];
+const ANIMALS=['cat','dog','fox','lion','tiger','bear','wolf','frog','duck','owl','bee','ant','cow','pig','goat','seal','crab','swan','shark','eagle','snake','horse'];
+const PLANETS=['mercury','venus','earth','mars','jupiter','saturn','uranus','neptune','pluto'];
+const GREEK=['alpha','beta','gamma','delta','epsilon','zeta','theta','iota','kappa','lambda','sigma','omega','phi','chi','psi'];
+const ZODIAC=['aries','taurus','gemini','cancer','leo','virgo','libra','scorpio','sagittarius','capricorn','aquarius','pisces'];
+const CHESS=['pawn','knight','bishop','rook','queen','king'];
+const NATO=['alfa','bravo','charlie','delta','echo','foxtrot','golf','hotel','india','juliet','kilo','lima','mike','november','oscar','papa','quebec','romeo','sierra','tango','uniform','victor','whiskey','xray','yankee','zulu'];
+const METALS=['iron','gold','silver','copper','zinc','steel','bronze','titanium','platinum'];
+const GEMS=['ruby','emerald','sapphire','diamond','topaz','opal','amber','jade','pearl','garnet'];
+const SPORTS=['tennis','soccer','rugby','boxing','judo','karate','surf','skiing','hockey','cycling'];
+const INSTR=['piano','guitar','violin','drums','flute','cello','trumpet','harp','banjo','organ'];
+const SEASONS=['spring','summer','autumn','winter','fall'];
+const PALINS=['level','radar','kayak','civic','rotor','refer','madam','noon','deed','peep'];
+
 /* ================================================================== */
 /*  Moteur de jeu générique (règles progressives)                      */
 /* ================================================================== */
@@ -413,14 +473,22 @@ function createGame(cfg){
     for(let i=0;i<unlocked;i++) states.push({i,ok:cfg.rules[i].ok(ctx),html:cfg.rules[i].html(ctx)});
     const won=unlocked===cfg.rules.length && states.every(x=>x.ok);
     for(const st of states){
+      const rule=cfg.rules[st.i];
       let r=ruleEls[st.i];
       if(!r){
         const e=document.createElement('div');
         e.innerHTML=`<div class="rule-head"><span class="badge"></span>`+
-                    `<span class="rule-no">Règle ${st.i+1}</span></div>`+
+                    `<span class="rule-no">Règle ${st.i+1}</span>`+
+                    `<span class="rule-now"></span>`+
+                    `<button class="rule-help" type="button" data-act="__help" data-arg="${st.i}" aria-label="Aide" title="Aide">?</button>`+
+                    `</div>`+
+                    `<div class="rule-hint" hidden></div>`+
                     `<div class="rule-body"></div>`;
         r=ruleEls[st.i]={el:e,badge:e.querySelector('.badge'),
-                         body:e.querySelector('.rule-body'),lastHtml:'',lastOk:null};
+                         now:e.querySelector('.rule-now'),
+                         hintEl:e.querySelector('.rule-hint'),
+                         body:e.querySelector('.rule-body'),
+                         hintOpen:false,lastHtml:'',lastOk:null,lastNow:null,lastHint:null};
         listEl.appendChild(e);
       }
       if(r.lastOk!==st.ok){
@@ -429,6 +497,12 @@ function createGame(cfg){
         r.el.style.order=st.ok?1:0;
         r.lastOk=st.ok;
       }
+      const nowTxt = rule.now ? ('actuel : '+rule.now(ctx)) : (st.ok?'✓ validé':'à faire');
+      if(r.lastNow!==nowTxt){ r.now.textContent=nowTxt; r.lastNow=nowTxt; }
+      const hintTxt = rule.hint ? (typeof rule.hint==='function'?rule.hint(ctx):rule.hint)
+                                : `Regarde l'indicateur « actuel » à droite : il te montre où tu en es pour cette règle.`;
+      if(r.lastHint!==hintTxt){ r.hintEl.innerHTML=hintTxt; r.lastHint=hintTxt; }
+      r.hintEl.hidden=!r.hintOpen;
       if(r.lastHtml!==st.html){ r.body.innerHTML=st.html; r.lastHtml=st.html; }
     }
     if(won && !winEl){
@@ -443,6 +517,11 @@ function createGame(cfg){
   function onAct(e){
     const b=e.target.closest('[data-act]'); if(!b) return;
     const act=b.dataset.act, arg=b.dataset.arg;
+    if(act==='__help'){
+      const r=ruleEls[arg];
+      if(r){ r.hintOpen=!r.hintOpen; r.hintEl.hidden=!r.hintOpen; }
+      return;
+    }
     if(cfg.actions && cfg.actions[act]) cfg.actions[act](ctx,arg,api);
     evaluate();
   }
@@ -522,21 +601,52 @@ function aydanGame(){
       sacrifice:(c,arg)=>{ if(c.banned.length<2 && !c.banned.includes(arg)) c.banned.push(arg); }
     },
     rules:[
-      {key:'len5',  ok:c=>plen(c.s)>=5, html:_=>`Ton mot de passe doit faire au moins <b>5 caractères</b>.`},
-      {key:'num',   ok:c=>/\d/.test(c.s), html:_=>`Ton mot de passe doit contenir <b>un chiffre</b>.`},
-      {key:'upper', ok:c=>/[A-Z]/.test(c.s), html:_=>`Ton mot de passe doit contenir <b>une majuscule</b>.`},
-      {key:'spec',  ok:c=>/[^a-zA-Z0-9]/.test(c.s), html:_=>`Ton mot de passe doit contenir <b>un caractère spécial</b>.`},
-      {key:'sum25', ok:c=>digitSum(c.s)===25, html:c=>`La somme des chiffres doit faire <b>25</b>. (actuellement&nbsp;: ${digitSum(c.s)})`},
-      {key:'month', ok:c=>includesAny(c.s,MONTHS), html:_=>`Ton mot de passe doit contenir <b>un mois de l'année</b> (en anglais&nbsp;: january…december).`},
-      {key:'roman', ok:c=>romanProduct(c.s)!==null, html:_=>`Ton mot de passe doit contenir <b>un chiffre romain</b> (I, V, X, L, C, D, M — en majuscule).`},
-      {key:'sponsor',ok:c=>includesAny(c.s,SPONSORS), html:_=>`Ton mot de passe doit citer <b>un sponsor</b>&nbsp;: Pepsi, Starbucks ou Shell.`},
-      {key:'rmul',  ok:c=>romanProduct(c.s)===35, html:_=>`Les chiffres romains de ton mot de passe doivent <b>se multiplier pour faire 35</b>.`},
-      {key:'moon',  ok:c=>c.s.includes(moonEmoji()), html:_=>`Ton mot de passe doit inclure la <b>phase actuelle de la Lune</b> en emoji&nbsp;: <span class="emoji">${moonEmoji()}</span>`},
-      {key:'elem',  ok:c=>ELEMENTS.some(e=>c.s.toLowerCase().includes(e.toLowerCase())), html:_=>`Ton mot de passe doit contenir <b>un symbole d'élément à 2 lettres</b> du tableau périodique.`},
-      {key:'captcha',ok:c=>c.s.includes(c.captcha), html:c=>`Ton mot de passe doit inclure ce <b>CAPTCHA</b>&nbsp;: <span class="captcha">${c.captcha}</span> <button class="mini" data-act="refreshCaptcha">↻ nouveau</button>`},
-      {key:'prime', ok:c=>isPrime(plen(c.s)), html:c=>`La <b>longueur</b> de ton mot de passe doit être un <b>nombre premier</b>. (actuellement&nbsp;: ${plen(c.s)})`},
-      {key:'time',  ok:c=>nowTimes().some(t=>c.s.includes(t)), html:_=>`Ton mot de passe doit inclure <b>l'heure actuelle</b>&nbsp;: <b>${nowTimes()[0]}</b>.`},
-      {key:'leap',  ok:c=>hasLeap(c.s), html:_=>`Ton mot de passe doit contenir <b>une année bissextile</b>.`},
+      {key:'len5',  ok:c=>plen(c.s)>=5, html:_=>`Ton mot de passe doit faire au moins <b>5 caractères</b>.`, now:c=>plen(c.s)+' car.'},
+      {key:'num',   ok:c=>/\d/.test(c.s), html:_=>`Ton mot de passe doit contenir <b>un chiffre</b>.`, hint:_=>`N'importe quel chiffre de 0 à 9 suffit.`},
+      {key:'upper', ok:c=>/[A-Z]/.test(c.s), html:_=>`Ton mot de passe doit contenir <b>une majuscule</b>.`, now:c=>upper(c.s)},
+      {key:'spec',  ok:c=>/[^a-zA-Z0-9]/.test(c.s), html:_=>`Ton mot de passe doit contenir <b>un caractère spécial</b>.`, hint:_=>`Ni lettre ni chiffre&nbsp;: ! ? @ # … (un emoji compte aussi).`},
+      {key:'sum25', ok:c=>digitSum(c.s)===25, html:_=>`La somme des chiffres doit faire <b>25</b>.`, now:c=>digitSum(c.s), hint:_=>`Additionne tous tes chiffres. Ajoute ou retire des chiffres pour viser 25 pile.`},
+      {key:'month', ok:c=>includesAny(c.s,MONTHS), html:_=>`Ton mot de passe doit contenir <b>un mois de l'année</b> (en anglais&nbsp;: january…december).`, now:c=>found(c.s,MONTHS)||'aucun', hint:_=>`Ex&nbsp;: « march », « july », « december ».`},
+      {key:'roman', ok:c=>romanProduct(c.s)!==null, html:_=>`Ton mot de passe doit contenir <b>un chiffre romain</b> (I, V, X, L, C, D, M — en majuscule).`, hint:_=>`Mets une lettre romaine en MAJUSCULE, ex&nbsp;: « V ».`},
+      {key:'sponsor',ok:c=>includesAny(c.s,SPONSORS), html:_=>`Ton mot de passe doit citer <b>un sponsor</b>&nbsp;: Pepsi, Starbucks ou Shell.`, now:c=>found(c.s,SPONSORS)||'aucun'},
+      {key:'rmul',  ok:c=>romanProduct(c.s)===35, html:_=>`Les chiffres romains de ton mot de passe doivent <b>se multiplier pour faire 35</b>.`, now:c=>{const p=romanProduct(c.s);return p===null?'—':p;}, hint:_=>`35 = 5 × 7 = V × VII. Essaie « VVII ».`},
+      {key:'moon',  ok:c=>c.s.includes(moonEmoji()), html:_=>`Ton mot de passe doit inclure la <b>phase actuelle de la Lune</b> en emoji&nbsp;: <span class="emoji">${moonEmoji()}</span>`, now:_=>moonEmoji(), hint:_=>`Copie-colle exactement l'emoji affiché&nbsp;: ${moonEmoji()}`},
+      {key:'elem',  ok:c=>ELEMENTS.some(e=>c.s.toLowerCase().includes(e.toLowerCase())), html:_=>`Ton mot de passe doit contenir <b>un symbole d'élément à 2 lettres</b> du tableau périodique.`, hint:_=>`Ex&nbsp;: « Fe » (fer), « Au » (or), « Na » (sodium).`},
+      {key:'captcha',ok:c=>c.s.includes(c.captcha), html:c=>`Ton mot de passe doit inclure ce <b>CAPTCHA</b>&nbsp;: <span class="captcha">${c.captcha}</span> <button class="mini" data-act="refreshCaptcha">↻ nouveau</button>`, hint:_=>`Recopie le code à l'identique (majuscules comprises).`},
+      {key:'prime', ok:c=>isPrime(plen(c.s)), html:_=>`La <b>longueur</b> de ton mot de passe doit être un <b>nombre premier</b>.`, now:c=>plen(c.s), hint:_=>`Premiers&nbsp;: 2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67…`},
+      {key:'time',  ok:c=>nowTimes().some(t=>c.s.includes(t)), html:_=>`Ton mot de passe doit inclure <b>l'heure actuelle</b>&nbsp;: <b>${nowTimes()[0]}</b>.`, now:_=>nowTimes()[0], hint:_=>`Au format H:MM, ex&nbsp;: ${nowTimes()[0]} (ça change chaque minute&nbsp;!).`},
+      {key:'leap',  ok:c=>hasLeap(c.s), html:_=>`Ton mot de passe doit contenir <b>une année bissextile</b>.`, hint:_=>`Ex&nbsp;: 2024, 2020, 2000, 1996… (divisible par 4).`},
+      {key:'color', ok:c=>includesAny(c.s,COLORS), html:_=>`Ton mot de passe doit contenir <b>une couleur</b> (en anglais&nbsp;: red, blue, green…).`, now:c=>found(c.s,COLORS)||'aucune'},
+      {key:'animal',ok:c=>includesAny(c.s,ANIMALS), html:_=>`Ton mot de passe doit contenir <b>un animal</b> (en anglais&nbsp;: cat, fox, owl…).`, now:c=>found(c.s,ANIMALS)||'aucun'},
+      {key:'planet',ok:c=>includesAny(c.s,PLANETS), html:_=>`Ton mot de passe doit contenir <b>une planète</b> (mars, venus, saturn…).`, now:c=>found(c.s,PLANETS)||'aucune'},
+      {key:'greek', ok:c=>includesAny(c.s,GREEK), html:_=>`Ton mot de passe doit contenir <b>une lettre grecque</b> (alpha, beta, sigma…).`, now:c=>found(c.s,GREEK)||'aucune'},
+      {key:'aydan', ok:c=>c.s.toLowerCase().includes('aydan'), html:_=>`Ton mot de passe doit contenir le nom <b>aydan</b>. C'est son jeu, après tout.`, hint:_=>`Ajoute « aydan » (les majuscules n'ont pas d'importance).`},
+      {key:'redcircle',ok:c=>c.s.includes('🔴'), html:_=>`Ajoute le logo <span class="emoji">🔴</span> du jeu.`, now:_=>'🔴'},
+      {key:'zodiac',ok:c=>includesAny(c.s,ZODIAC), html:_=>`Ton mot de passe doit contenir <b>un signe du zodiaque</b> (leo, virgo, aries…).`, now:c=>found(c.s,ZODIAC)||'aucun'},
+      {key:'season',ok:c=>includesAny(c.s,SEASONS), html:_=>`Ton mot de passe doit contenir <b>une saison</b> (spring, summer, autumn, winter).`, now:c=>found(c.s,SEASONS)||'aucune'},
+      {key:'up3',   ok:c=>upper(c.s)>=3, html:_=>`Ton mot de passe doit contenir <b>au moins 3 majuscules</b>.`, now:c=>upper(c.s)},
+      {key:'spec2', ok:c=>distinctSpecs(c.s)>=2, html:_=>`Ton mot de passe doit contenir <b>au moins 2 caractères spéciaux différents</b>.`, now:c=>distinctSpecs(c.s), hint:_=>`Deux symboles distincts, ex&nbsp;: « ! » et « @ ».`},
+      {key:'nato',  ok:c=>includesAny(c.s,NATO), html:_=>`Ton mot de passe doit contenir <b>un mot de l'alphabet OTAN</b> (bravo, tango, zulu…).`, now:c=>found(c.s,NATO)||'aucun'},
+      {key:'vowprime',ok:c=>isPrime(vowels(c.s)), html:_=>`Le <b>nombre de voyelles</b> doit être un nombre premier.`, now:c=>vowels(c.s), hint:_=>`Voyelles comptées&nbsp;: a, e, i, o, u, y. Vise 2, 3, 5, 7…`},
+      {key:'double',ok:c=>hasDouble(c.s), html:_=>`Ton mot de passe doit contenir une <b>lettre doublée</b> (ex&nbsp;: « ll », « ee »).`, hint:_=>`Deux mêmes lettres collées, comme dans « ll » ou « oo ».`},
+      {key:'chess', ok:c=>includesAny(c.s,CHESS), html:_=>`Ton mot de passe doit contenir <b>une pièce d'échecs</b> (pawn, rook, queen…).`, now:c=>found(c.s,CHESS)||'aucune'},
+      {key:'palin', ok:c=>includesAny(c.s,PALINS), html:_=>`Ton mot de passe doit contenir <b>un mot palindrome</b> (level, radar, kayak…).`, now:c=>found(c.s,PALINS)||'aucun'},
+      {key:'instr', ok:c=>includesAny(c.s,INSTR), html:_=>`Ton mot de passe doit contenir <b>un instrument de musique</b> (piano, drums…).`, now:c=>found(c.s,INSTR)||'aucun'},
+      {key:'gem',   ok:c=>includesAny(c.s,GEMS), html:_=>`Ton mot de passe doit contenir <b>une pierre précieuse</b> (ruby, jade…).`, now:c=>found(c.s,GEMS)||'aucune'},
+      {key:'fruit', ok:c=>FRUITS.some(f=>c.s.includes(f)), html:_=>`Ton mot de passe doit contenir <b>un emoji de fruit</b> 🍎🍌🍇…`},
+      {key:'math',  ok:c=>/[+\-*/=]/.test(c.s), html:_=>`Ton mot de passe doit contenir <b>un symbole mathématique</b> (+ − * / =).`},
+      {key:'paren', ok:c=>c.s.includes('(')&&c.s.includes(')'), html:_=>`Ton mot de passe doit contenir une <b>parenthèse ouvrante et fermante</b> ( ).`},
+      {key:'metal', ok:c=>includesAny(c.s,METALS), html:_=>`Ton mot de passe doit contenir <b>un métal</b> (iron, gold, copper…).`, now:c=>found(c.s,METALS)||'aucun'},
+      {key:'sport', ok:c=>includesAny(c.s,SPORTS), html:_=>`Ton mot de passe doit contenir <b>un sport</b> (tennis, judo, hockey…).`, now:c=>found(c.s,SPORTS)||'aucun'},
+      {key:'emoji3',ok:c=>emojis(c.s)>=3, html:_=>`Ton mot de passe doit contenir <b>au moins 3 emojis</b> au total.`, now:c=>emojis(c.s)},
+      {key:'rocket',ok:c=>c.s.includes('🚀'), html:_=>`Ajoute une fusée <span class="emoji">🚀</span>. On vise la Lune.`, now:_=>'🚀'},
+      {key:'hash',  ok:c=>/#\w/.test(c.s), html:_=>`Ton mot de passe doit contenir <b>un hashtag</b> (#…).`},
+      {key:'at',    ok:c=>c.s.includes('@'), html:_=>`Ton mot de passe doit contenir une <b>arobase</b> @.`},
+      {key:'upvowel',ok:c=>/[AEIOU]/.test(c.s), html:_=>`Ton mot de passe doit contenir une <b>voyelle en majuscule</b> (A, E, I, O, U).`},
+      {key:'wordlol',ok:c=>c.s.toLowerCase().includes('lol'), html:_=>`Ton mot de passe doit contenir « <b>lol</b> ». Détends-toi.`, hint:_=>`Trois lettres&nbsp;: l, o, l.`},
+      {key:'excl',  ok:c=>c.s.includes('!'), html:_=>`Ton mot de passe doit contenir un <b>point d'exclamation</b> !`},
+      {key:'qmark', ok:c=>c.s.includes('?'), html:_=>`Ton mot de passe doit contenir un <b>point d'interrogation</b> ?`},
+      {key:'long60',ok:c=>plen(c.s)>=60, html:_=>`Désormais, ton mot de passe doit faire <b>au moins 60 caractères</b>.`, now:c=>plen(c.s), hint:_=>`Et la longueur doit toujours rester un nombre premier&nbsp;: vise 61, 67, 71…`},
       {key:'egg',   ok:c=>c.s.includes('🥚'), html:_=>`<span class="emoji">🥚</span> Voici ton œuf, <b>Paul</b>. Ne laisse pas ton mot de passe mourir.`},
       {key:'affirm',ok:c=>includesAny(c.s,AFFIRM), html:_=>`Ton mot de passe doit contenir une <b>affirmation positive</b>&nbsp;: « I am loved », « I am enough » ou « I am worthy ».`},
       {key:'strong',ok:c=>c.s.includes('💪'), html:_=>`Ton mot de passe n'est pas assez fort <span class="emoji">💪</span> (ajoute l'emoji muscle).`},
@@ -552,7 +662,6 @@ function aydanGame(){
 const FRUITS=['🍎','🍌','🍇','🍊','🍓','🥝','🍑','🍍','🥭','🍒','🍉'];
 const COUNTRIES=['france','japan','brazil','canada','egypt','india','peru','mali','chad','cuba','spain','italy','china','kenya'];
 function usernameGame(){
-  const vowels=c=>(c.s.match(/[aeiouyAEIOUY]/g)||[]).length;
   return makeTextGame({
     key:'username', emoji:'🏷️', title:'The Username Game',
     sub:'Trouve le pseudo parfait. Il est sûrement déjà pris.',
@@ -560,17 +669,56 @@ function usernameGame(){
     placeholder:'Choisis un pseudo…',
     winMsg:'🎉 Pseudo épique débloqué… mais il est déjà pris.',
     rules:[
-      {key:'u1', ok:c=>plen(c.s)>=3, html:_=>`Au moins <b>3 caractères</b>.`},
+      {key:'u1', ok:c=>plen(c.s)>=3, html:_=>`Au moins <b>3 caractères</b>.`, now:c=>plen(c.s)},
       {key:'u2', ok:c=>/[0-9]/.test(c.s), html:_=>`Doit contenir <b>un chiffre</b>.`},
-      {key:'u3', ok:c=>/[A-Z]/.test(c.s), html:_=>`Doit contenir <b>une majuscule</b>.`},
+      {key:'u3', ok:c=>/[A-Z]/.test(c.s), html:_=>`Doit contenir <b>une majuscule</b>.`, now:c=>upper(c.s)},
       {key:'u4', ok:c=>c.s.length>0 && !/\s/.test(c.s), html:_=>`<b>Pas d'espace</b> dans un pseudo.`},
       {key:'u5', ok:c=>FRUITS.some(f=>c.s.includes(f)), html:_=>`Doit contenir <b>un emoji de fruit</b> 🍎🍌🍇…`},
-      {key:'u6', ok:c=>isPrime(vowels(c)), html:c=>`Le <b>nombre de voyelles</b> doit être premier. (actuellement&nbsp;: ${vowels(c)})`},
-      {key:'u7', ok:c=>includesAny(c.s,COUNTRIES), html:_=>`Doit contenir <b>un pays</b> (en anglais&nbsp;: france, japan, brazil…).`},
-      {key:'u8', ok:c=>plen(c.s)>0 && plen(c.s)%3===0, html:c=>`La <b>longueur</b> doit être un <b>multiple de 3</b>. (actuellement&nbsp;: ${plen(c.s)})`},
-      {key:'u9', ok:c=>digitSum(c.s)===13, html:c=>`La <b>somme des chiffres</b> doit faire <b>13</b>. (actuellement&nbsp;: ${digitSum(c.s)})`},
-      {key:'u10',ok:c=>c.s.toLowerCase().includes(dayNow()), html:_=>`Doit contenir <b>le jour actuel</b> (en anglais&nbsp;: <b>${dayNow()}</b>).`},
-      {key:'u11',ok:c=>/^xX/.test(c.s) && /Xx$/.test(c.s), html:_=>`Un vrai gamer&nbsp;: ton pseudo doit <b>commencer par xX</b> et <b>finir par Xx</b>.`}
+      {key:'u6', ok:c=>isPrime(vowels(c.s)), html:_=>`Le <b>nombre de voyelles</b> doit être premier.`, now:c=>vowels(c.s), hint:_=>`Vise 2, 3, 5, 7… voyelles (a, e, i, o, u, y).`},
+      {key:'u7', ok:c=>includesAny(c.s,COUNTRIES), html:_=>`Doit contenir <b>un pays</b> (en anglais&nbsp;: france, japan, brazil…).`, now:c=>found(c.s,COUNTRIES)||'aucun'},
+      {key:'u8', ok:c=>plen(c.s)>0 && plen(c.s)%3===0, html:_=>`La <b>longueur</b> doit être un <b>multiple de 3</b>.`, now:c=>plen(c.s), hint:_=>`Ajoute ou retire des caractères pour atteindre 3, 6, 9, 12, 15…`},
+      {key:'u9', ok:c=>digitSum(c.s)===13, html:_=>`La <b>somme des chiffres</b> doit faire <b>13</b>.`, now:c=>digitSum(c.s), hint:_=>`Ex&nbsp;: 4 + 9, ou 5 + 8, ou 6 + 7…`},
+      {key:'u10',ok:c=>c.s.toLowerCase().includes(dayNow()), html:_=>`Doit contenir <b>le jour actuel</b> (en anglais&nbsp;: <b>${dayNow()}</b>).`, now:_=>dayNow()},
+      {key:'u11',ok:c=>includesAny(c.s,COLORS), html:_=>`Doit contenir <b>une couleur</b> (red, blue, green…).`, now:c=>found(c.s,COLORS)||'aucune'},
+      {key:'u12',ok:c=>includesAny(c.s,ANIMALS), html:_=>`Doit contenir <b>un animal</b> (cat, fox, owl…).`, now:c=>found(c.s,ANIMALS)||'aucun'},
+      {key:'u13',ok:c=>c.s.toLowerCase().includes('gamer'), html:_=>`Un vrai pseudo contient « <b>gamer</b> ».`},
+      {key:'u14',ok:c=>plen(c.s)>=12, html:_=>`Désormais, au moins <b>12 caractères</b>.`, now:c=>plen(c.s), hint:_=>`… tout en restant un multiple de 3 (12, 15, 18…).`},
+      {key:'u15',ok:c=>upper(c.s)>=2, html:_=>`Au moins <b>2 majuscules</b>.`, now:c=>upper(c.s)},
+      {key:'u16',ok:c=>includesAny(c.s,PLANETS), html:_=>`Doit contenir <b>une planète</b> (mars, venus…).`, now:c=>found(c.s,PLANETS)||'aucune'},
+      {key:'u17',ok:c=>c.s.includes('_'), html:_=>`Doit contenir un <b>underscore</b> _.`},
+      {key:'u18',ok:c=>includesAny(c.s,GREEK), html:_=>`Doit contenir <b>une lettre grecque</b> (alpha, sigma…).`, now:c=>found(c.s,GREEK)||'aucune'},
+      {key:'u19',ok:c=>includesAny(c.s,ZODIAC), html:_=>`Doit contenir <b>un signe du zodiaque</b> (leo, virgo…).`, now:c=>found(c.s,ZODIAC)||'aucun'},
+      {key:'u20',ok:c=>c.s.toLowerCase().includes('pro'), html:_=>`Doit contenir « <b>pro</b> ». Tu es un pro, non&nbsp;?`},
+      {key:'u21',ok:c=>hasDouble(c.s), html:_=>`Doit contenir une <b>lettre doublée</b> (« oo », « ll »…).`},
+      {key:'u22',ok:c=>includesAny(c.s,CHESS), html:_=>`Doit contenir <b>une pièce d'échecs</b> (rook, queen…).`, now:c=>found(c.s,CHESS)||'aucune'},
+      {key:'u23',ok:c=>!c.s.toLowerCase().includes('noob'), html:_=>`<b>Interdit</b> d'écrire « noob ». Un peu de respect.`},
+      {key:'u24',ok:c=>c.s.toLowerCase().includes('ttv'), html:_=>`Doit contenir « <b>ttv</b> » (pour le stream).`},
+      {key:'u25',ok:c=>includesAny(c.s,METALS), html:_=>`Doit contenir <b>un métal</b> (iron, gold…).`, now:c=>found(c.s,METALS)||'aucun'},
+      {key:'u26',ok:c=>c.s.toLowerCase().includes('yt'), html:_=>`Doit contenir « <b>yt</b> » (pour la chaîne).`},
+      {key:'u27',ok:c=>emojis(c.s)>=2, html:_=>`Doit contenir <b>au moins 2 emojis</b>.`, now:c=>emojis(c.s)},
+      {key:'u28',ok:c=>c.s.toLowerCase().includes('ez'), html:_=>`Doit contenir « <b>ez</b> ». Trop facile.`},
+      {key:'u29',ok:c=>includesAny(c.s,GEMS), html:_=>`Doit contenir <b>une pierre précieuse</b> (ruby, jade…).`, now:c=>found(c.s,GEMS)||'aucune'},
+      {key:'u30',ok:c=>includesAny(c.s,NATO), html:_=>`Doit contenir <b>un mot de l'alphabet OTAN</b> (tango, zulu…).`, now:c=>found(c.s,NATO)||'aucun'},
+      {key:'u31',ok:c=>includesAny(c.s,SPORTS), html:_=>`Doit contenir <b>un sport</b> (judo, tennis…).`, now:c=>found(c.s,SPORTS)||'aucun'},
+      {key:'u32',ok:c=>includesAny(c.s,INSTR), html:_=>`Doit contenir <b>un instrument</b> (piano, drums…).`, now:c=>found(c.s,INSTR)||'aucun'},
+      {key:'u33',ok:c=>c.s.toLowerCase().includes('main'), html:_=>`Doit contenir « <b>main</b> » (ton main, évidemment).`},
+      {key:'u34',ok:c=>c.s.toLowerCase().includes('clan'), html:_=>`Doit contenir « <b>clan</b> ».`},
+      {key:'u35',ok:c=>c.s.includes('[')&&c.s.includes(']'), html:_=>`Doit contenir un <b>tag de clan</b> entre crochets [ ].`},
+      {key:'u36',ok:c=>c.s.toLowerCase().includes('og'), html:_=>`Doit contenir « <b>og</b> ». Tu étais là avant tout le monde.`},
+      {key:'u37',ok:c=>c.s.toLowerCase().includes('gg'), html:_=>`Doit contenir « <b>gg</b> ».`},
+      {key:'u38',ok:c=>includesAny(c.s,SEASONS), html:_=>`Doit contenir <b>une saison</b> (spring, winter…).`, now:c=>found(c.s,SEASONS)||'aucune'},
+      {key:'u39',ok:c=>chN(c.s,'x')>=3, html:_=>`La lettre <b>x</b> doit apparaître <b>au moins 3 fois</b>.`, now:c=>chN(c.s,'x')},
+      {key:'u40',ok:c=>c.s.includes('💀'), html:_=>`Doit contenir une tête de mort <span class="emoji">💀</span>.`, now:_=>'💀'},
+      {key:'u41',ok:c=>c.s.includes('🔥'), html:_=>`Doit contenir une flamme <span class="emoji">🔥</span>.`, now:_=>'🔥'},
+      {key:'u42',ok:c=>c.s.toLowerCase().includes('io'), html:_=>`Doit contenir « <b>io</b> ».`},
+      {key:'u43',ok:c=>consonants(c.s)>=vowels(c.s)&&c.s.length>0, html:_=>`Il doit y avoir <b>au moins autant de consonnes que de voyelles</b>.`, now:c=>consonants(c.s)+'C / '+vowels(c.s)+'V'},
+      {key:'u44',ok:c=>/[AEIOU]/.test(c.s), html:_=>`Doit contenir une <b>voyelle en majuscule</b> (A, E, I, O, U).`},
+      {key:'u45',ok:c=>c.s.toLowerCase().includes('lvl'), html:_=>`Doit contenir « <b>lvl</b> ».`},
+      {key:'u46',ok:c=>c.s.toLowerCase().includes('meta'), html:_=>`Doit contenir « <b>meta</b> ». Tu joues la meta.`},
+      {key:'u47',ok:c=>c.s.toLowerCase().includes('ai'), html:_=>`Doit contenir « <b>ai</b> ». On est en 2026.`},
+      {key:'u48',ok:c=>c.s.includes('💯'), html:_=>`Doit contenir <span class="emoji">💯</span>.`, now:_=>'💯'},
+      {key:'u49',ok:c=>c.s.toLowerCase().includes('v2'), html:_=>`Doit contenir « <b>v2</b> ». La version améliorée de toi.`},
+      {key:'u50',ok:c=>/^xX/.test(c.s) && /Xx$/.test(c.s), html:_=>`Un vrai gamer&nbsp;: ton pseudo doit <b>commencer par xX</b> et <b>finir par Xx</b>.`, hint:_=>`Encadre tout ton pseudo&nbsp;: xX…Xx.`}
     ]
   });
 }
@@ -581,7 +729,6 @@ function usernameGame(){
 const HOBBIES=['gaming','coding','coffee','travel','music','fitness','reading','art','food','yoga'];
 const CITIES=['paris','tokyo','london','berlin','lyon','rome','oslo','madrid','dubai','seoul'];
 function bioGame(){
-  const words=c=>(c.s.trim().match(/\S+/g)||[]).length;
   return makeTextGame({
     key:'bio', emoji:'📝', title:'The Bio Game',
     sub:'Écris ta bio de profil. Sois authentique. Et impossible.',
@@ -589,17 +736,56 @@ function bioGame(){
     placeholder:'Décris-toi en quelques mots…',
     winMsg:'🎉 Bio validée. Toujours 0 abonné, mais quelle classe.',
     rules:[
-      {key:'b1', ok:c=>plen(c.s)>=20, html:c=>`Au moins <b>20 caractères</b>. (${plen(c.s)})`},
+      {key:'b1', ok:c=>plen(c.s)>=20, html:_=>`Au moins <b>20 caractères</b>.`, now:c=>plen(c.s)},
       {key:'b2', ok:c=>/#\w/.test(c.s), html:_=>`Ajoute <b>un hashtag</b> (#…).`},
       {key:'b3', ok:c=>hasEmoji(c.s), html:_=>`Ajoute <b>un emoji</b>.`},
       {key:'b4', ok:c=>/(she\/her|he\/him|they\/them)/i.test(c.s), html:_=>`Précise tes <b>pronoms</b>&nbsp;: she/her, he/him ou they/them.`},
-      {key:'b5', ok:c=>{const w=words(c);return w>0 && w%2===0;}, html:c=>`Le <b>nombre de mots</b> doit être pair. (${words(c)})`},
-      {key:'b6', ok:c=>includesAny(c.s,HOBBIES), html:_=>`Mentionne <b>un hobby</b> (gaming, coding, coffee, travel…).`},
+      {key:'b5', ok:c=>{const w=words(c.s);return w>0 && w%2===0;}, html:_=>`Le <b>nombre de mots</b> doit être pair.`, now:c=>words(c.s), hint:_=>`Compte tes mots (séparés par des espaces) et vise un nombre pair.`},
+      {key:'b6', ok:c=>includesAny(c.s,HOBBIES), html:_=>`Mentionne <b>un hobby</b> (gaming, coding, coffee, travel…).`, now:c=>found(c.s,HOBBIES)||'aucun'},
       {key:'b7', ok:c=>/(199\d|20[0-2]\d)/.test(c.s), html:_=>`Ajoute <b>une année</b> entre 1990 et 2029.`},
-      {key:'b8', ok:c=>includesAny(c.s,CITIES), html:_=>`Mentionne <b>une ville</b> (paris, tokyo, london…).`},
-      {key:'b9', ok:c=>c.s.includes('✨'), html:_=>`Une bio sans <span class="emoji">✨</span> n'est rien. Ajoute-la.`},
+      {key:'b8', ok:c=>includesAny(c.s,CITIES), html:_=>`Mentionne <b>une ville</b> (paris, tokyo, london…).`, now:c=>found(c.s,CITIES)||'aucune'},
+      {key:'b9', ok:c=>c.s.includes('✨'), html:_=>`Une bio sans <span class="emoji">✨</span> n'est rien. Ajoute-la.`, now:_=>'✨'},
       {key:'b10',ok:c=>/[.!?]\s*$/.test(c.s), html:_=>`Termine par une <b>ponctuation finale</b> (. ! ?).`},
-      {key:'b11',ok:c=>!/\bbio\b/i.test(c.s), html:_=>`Interdit d'écrire le mot « <b>bio</b> » dans ta bio.`}
+      {key:'b11',ok:c=>!/\bbio\b/i.test(c.s), html:_=>`Interdit d'écrire le mot « <b>bio</b> » dans ta bio.`, hint:_=>`Si la règle est rouge, c'est que « bio » apparaît quelque part&nbsp;: supprime-le.`},
+      {key:'b12',ok:c=>c.s.includes('@'), html:_=>`Ajoute une <b>arobase</b> @ (ton handle).`},
+      {key:'b13',ok:c=>includesAny(c.s,COUNTRIES), html:_=>`Mentionne <b>un pays</b> (france, japan…).`, now:c=>found(c.s,COUNTRIES)||'aucun'},
+      {key:'b14',ok:c=>words(c.s)>=12, html:_=>`Au moins <b>12 mots</b>.`, now:c=>words(c.s), hint:_=>`… tout en gardant un nombre pair de mots.`},
+      {key:'b15',ok:c=>includesAny(c.s,COLORS), html:_=>`Mentionne <b>une couleur</b> (red, blue…).`, now:c=>found(c.s,COLORS)||'aucune'},
+      {key:'b16',ok:c=>includesAny(c.s,ANIMALS), html:_=>`Mentionne <b>un animal</b> (cat, fox…).`, now:c=>found(c.s,ANIMALS)||'aucun'},
+      {key:'b17',ok:c=>emojis(c.s)>=2, html:_=>`Au moins <b>2 emojis</b>.`, now:c=>emojis(c.s)},
+      {key:'b18',ok:c=>includesAny(c.s,ZODIAC), html:_=>`Mentionne <b>ton signe astro</b> (leo, virgo…).`, now:c=>found(c.s,ZODIAC)||'aucun'},
+      {key:'b19',ok:c=>c.s.toLowerCase().includes('vibes'), html:_=>`Ta bio a besoin de « <b>vibes</b> ».`},
+      {key:'b20',ok:c=>c.s.toLowerCase().includes('based'), html:_=>`Ajoute « <b>based</b> ».`},
+      {key:'b21',ok:c=>hasDouble(c.s), html:_=>`Doit contenir une <b>lettre doublée</b> (« ee », « ll »…).`},
+      {key:'b22',ok:c=>includesAny(c.s,GREEK), html:_=>`Mentionne <b>une lettre grecque</b> (alpha, sigma…).`, now:c=>found(c.s,GREEK)||'aucune'},
+      {key:'b23',ok:c=>{const w=words(c.s);return w>0 && w%3===0;}, html:_=>`Le <b>nombre de mots</b> doit aussi être <b>multiple de 3</b>.`, now:c=>words(c.s), hint:_=>`Pair ET multiple de 3 → multiple de 6 (12, 18, 24…).`},
+      {key:'b24',ok:c=>c.s.includes('🚀'), html:_=>`Ajoute une fusée <span class="emoji">🚀</span>.`, now:_=>'🚀'},
+      {key:'b25',ok:c=>/^\s*[A-Z]/.test(c.s), html:_=>`Ta bio doit <b>commencer par une majuscule</b>.`},
+      {key:'b26',ok:c=>includesAny(c.s,PLANETS), html:_=>`Mentionne <b>une planète</b> (mars, venus…).`, now:c=>found(c.s,PLANETS)||'aucune'},
+      {key:'b27',ok:c=>c.s.toLowerCase().includes('dm'), html:_=>`Invite aux « <b>DM</b> » (écris « dm »).`},
+      {key:'b28',ok:c=>c.s.includes('👇'), html:_=>`Ajoute un doigt vers le bas <span class="emoji">👇</span>.`, now:_=>'👇'},
+      {key:'b29',ok:c=>includesAny(c.s,SEASONS), html:_=>`Mentionne <b>une saison</b> (summer, winter…).`, now:c=>found(c.s,SEASONS)||'aucune'},
+      {key:'b30',ok:c=>c.s.toLowerCase().includes('est.'), html:_=>`Ajoute « <b>est.</b> » (depuis…).`},
+      {key:'b31',ok:c=>c.s.includes('!'), html:_=>`Ajoute un <b>point d'exclamation</b> !`},
+      {key:'b32',ok:c=>c.s.toLowerCase().includes('creator'), html:_=>`Tu es un « <b>creator</b> ». Écris-le.`},
+      {key:'b33',ok:c=>c.s.includes('📍'), html:_=>`Ajoute une épingle de lieu <span class="emoji">📍</span>.`, now:_=>'📍'},
+      {key:'b34',ok:c=>includesAny(c.s,SPORTS), html:_=>`Mentionne <b>un sport</b> (judo, tennis…).`, now:c=>found(c.s,SPORTS)||'aucun'},
+      {key:'b35',ok:c=>c.s.includes('&'), html:_=>`Ta bio doit contenir une <b>esperluette</b> &amp;.`},
+      {key:'b36',ok:c=>c.s.includes('•'), html:_=>`Sépare tes infos avec une <b>puce</b> •.`},
+      {key:'b37',ok:c=>includesAny(c.s,INSTR), html:_=>`Mentionne <b>un instrument</b> (piano, drums…).`, now:c=>found(c.s,INSTR)||'aucun'},
+      {key:'b38',ok:c=>includesAny(c.s,GEMS), html:_=>`Mentionne <b>une pierre précieuse</b> (ruby, jade…).`, now:c=>found(c.s,GEMS)||'aucune'},
+      {key:'b39',ok:c=>c.s.toLowerCase().includes('ceo'), html:_=>`Tu es « <b>ceo</b> » de ta vie. Écris-le.`},
+      {key:'b40',ok:c=>c.s.includes('💼'), html:_=>`Ajoute une mallette <span class="emoji">💼</span>.`, now:_=>'💼'},
+      {key:'b41',ok:c=>c.s.toLowerCase().includes('founder'), html:_=>`Ajoute « <b>founder</b> ».`},
+      {key:'b42',ok:c=>c.s.includes('🌍'), html:_=>`Ajoute la planète <span class="emoji">🌍</span>.`, now:_=>'🌍'},
+      {key:'b43',ok:c=>!/\b[A-Z]{3,}\b/.test(c.s), html:_=>`<b>On ne crie pas</b>&nbsp;: aucun mot entièrement en MAJUSCULES.`, hint:_=>`Évite les mots de 3 lettres ou plus tout en capitales.`},
+      {key:'b44',ok:c=>c.s.includes('🔗'), html:_=>`Ajoute un maillon de chaîne <span class="emoji">🔗</span>.`, now:_=>'🔗'},
+      {key:'b45',ok:c=>includesAny(c.s,NATO), html:_=>`Mentionne <b>un mot de l'alphabet OTAN</b> (tango, zulu…).`, now:c=>found(c.s,NATO)||'aucun'},
+      {key:'b46',ok:c=>c.s.includes('🙏'), html:_=>`Ajoute des mains jointes <span class="emoji">🙏</span>.`, now:_=>'🙏'},
+      {key:'b47',ok:c=>c.s.toLowerCase().includes('vegan'), html:_=>`Précise que tu es « <b>vegan</b> ». On doit le savoir.`},
+      {key:'b48',ok:c=>c.s.includes('🎮'), html:_=>`Ajoute une manette <span class="emoji">🎮</span>.`, now:_=>'🎮'},
+      {key:'b49',ok:c=>c.s.includes('💯'), html:_=>`Ajoute <span class="emoji">💯</span>.`, now:_=>'💯'},
+      {key:'b50',ok:c=>c.s.includes('📝'), html:_=>`Et pour finir, signe ta bio d'un <span class="emoji">📝</span>… juste avant la ponctuation finale.`, now:_=>'📝'}
     ]
   });
 }
@@ -609,7 +795,8 @@ function bioGame(){
 /* ================================================================== */
 const TRENDS=['breaking','viral','ai','crypto','wordle','caturday'];
 function tweetGame(){
-  const tags=c=>(c.s.match(/#\w/g)||[]).length;
+  const tags=s=>(s.match(/#\w/g)||[]).length;
+  const ment=s=>(s.match(/@\w/g)||[]).length;
   return makeTextGame({
     key:'tweet', emoji:'🐦', title:'The Tweet Game',
     sub:'Compose le tweet parfait. En 280 caractères pile.',
@@ -618,15 +805,56 @@ function tweetGame(){
     metaText:c=>plen(c.s)+' / 280',
     winMsg:'🎉 Tweet publié. Tu l\'as supprimé 2 minutes plus tard.',
     rules:[
-      {key:'t1', ok:c=>{const n=plen(c.s);return n>=1 && n<=280;}, html:c=>`Entre <b>1 et 280</b> caractères. (${plen(c.s)})`},
+      {key:'t1', ok:c=>{const n=plen(c.s);return n>=1 && n<=280;}, html:_=>`Entre <b>1 et 280</b> caractères.`, now:c=>plen(c.s)+' / 280'},
       {key:'t2', ok:c=>/#\w/.test(c.s), html:_=>`Ajoute <b>un hashtag</b>.`},
       {key:'t3', ok:c=>/@\w/.test(c.s), html:_=>`<b>Mentionne</b> quelqu'un (@…).`},
       {key:'t4', ok:c=>hasEmoji(c.s), html:_=>`Ajoute <b>un emoji</b>.`},
-      {key:'t5', ok:c=>isPrime(tags(c)), html:c=>`Le <b>nombre de hashtags</b> doit être premier. (${tags(c)})`},
+      {key:'t5', ok:c=>isPrime(tags(c.s)), html:_=>`Le <b>nombre de hashtags</b> doit être premier.`, now:c=>tags(c.s), hint:_=>`Vise 2, 3, 5, 7… hashtags.`},
       {key:'t6', ok:c=>/https?:\/\//.test(c.s), html:_=>`Ajoute <b>un lien</b> (https://…).`},
-      {key:'t7', ok:c=>!/\b[A-Z]{3,}\b/.test(c.s), html:_=>`<b>On ne crie pas</b>&nbsp;: aucun mot entièrement en MAJUSCULES.`},
-      {key:'t8', ok:c=>includesAny(c.s,TRENDS), html:_=>`Surfe sur une <b>tendance</b>&nbsp;: breaking, viral, ai, crypto, wordle…`},
-      {key:'t9', ok:c=>plen(c.s)===280, html:c=>`<b>Pile 280 caractères</b>. Pas un de plus, pas un de moins. (${plen(c.s)})`}
+      {key:'t7', ok:c=>!/\b[A-Z]{3,}\b/.test(c.s), html:_=>`<b>On ne crie pas</b>&nbsp;: aucun mot entièrement en MAJUSCULES.`, hint:_=>`Évite tout mot de 3 lettres ou plus écrit en capitales.`},
+      {key:'t8', ok:c=>includesAny(c.s,TRENDS), html:_=>`Surfe sur une <b>tendance</b>&nbsp;: breaking, viral, ai, crypto, wordle…`, now:c=>found(c.s,TRENDS)||'aucune'},
+      {key:'t9', ok:c=>emojis(c.s)>=2, html:_=>`Au moins <b>2 emojis</b>.`, now:c=>emojis(c.s)},
+      {key:'t10',ok:c=>c.s.includes('🔥'), html:_=>`Ce tweet doit être <span class="emoji">🔥</span>.`, now:_=>'🔥'},
+      {key:'t11',ok:c=>ment(c.s)>=2, html:_=>`<b>Mentionne au moins 2 personnes</b> (@…).`, now:c=>ment(c.s)},
+      {key:'t12',ok:c=>includesAny(c.s,COLORS), html:_=>`Mentionne <b>une couleur</b> (red, blue…).`, now:c=>found(c.s,COLORS)||'aucune'},
+      {key:'t13',ok:c=>c.s.toLowerCase().includes('thread'), html:_=>`Annonce un « <b>thread</b> ».`},
+      {key:'t14',ok:c=>c.s.includes('🧵'), html:_=>`Ajoute le fil <span class="emoji">🧵</span>.`, now:_=>'🧵'},
+      {key:'t15',ok:c=>/(199\d|20[0-2]\d)/.test(c.s), html:_=>`Cite <b>une année</b> (1990–2029).`},
+      {key:'t16',ok:c=>c.s.includes('👀'), html:_=>`Ajoute les yeux <span class="emoji">👀</span>.`, now:_=>'👀'},
+      {key:'t17',ok:c=>c.s.includes('?'), html:_=>`Pose une <b>question</b> (?) pour l'engagement.`},
+      {key:'t18',ok:c=>c.s.includes('👇'), html:_=>`Ajoute <span class="emoji">👇</span>.`, now:_=>'👇'},
+      {key:'t19',ok:c=>includesAny(c.s,COUNTRIES), html:_=>`Mentionne <b>un pays</b> (france, japan…).`, now:c=>found(c.s,COUNTRIES)||'aucun'},
+      {key:'t20',ok:c=>c.s.includes('💯'), html:_=>`Ajoute <span class="emoji">💯</span>.`, now:_=>'💯'},
+      {key:'t21',ok:c=>includesAny(c.s,ANIMALS), html:_=>`Mentionne <b>un animal</b> (cat, fox…).`, now:c=>found(c.s,ANIMALS)||'aucun'},
+      {key:'t22',ok:c=>c.s.toLowerCase().includes('imho'), html:_=>`Ajoute « <b>imho</b> ».`},
+      {key:'t23',ok:c=>c.s.toLowerCase().includes('lol'), html:_=>`Ajoute « <b>lol</b> ».`},
+      {key:'t24',ok:c=>c.s.includes('😂'), html:_=>`Ajoute <span class="emoji">😂</span>.`, now:_=>'😂'},
+      {key:'t25',ok:c=>includesAny(c.s,CITIES), html:_=>`Mentionne <b>une ville</b> (paris, tokyo…).`, now:c=>found(c.s,CITIES)||'aucune'},
+      {key:'t26',ok:c=>c.s.toLowerCase().includes('update'), html:_=>`Annonce un « <b>update</b> ».`},
+      {key:'t27',ok:c=>c.s.includes('📈'), html:_=>`Ajoute la courbe qui monte <span class="emoji">📈</span>.`, now:_=>'📈'},
+      {key:'t28',ok:c=>c.s.includes('—'), html:_=>`Utilise un <b>tiret cadratin</b> —.`},
+      {key:'t29',ok:c=>c.s.includes('...'), html:_=>`Laisse du <b>suspense</b>… (trois points).`},
+      {key:'t30',ok:c=>includesAny(c.s,PLANETS), html:_=>`Mentionne <b>une planète</b> (mars, venus…).`, now:c=>found(c.s,PLANETS)||'aucune'},
+      {key:'t31',ok:c=>c.s.includes('👏'), html:_=>`Ajoute <span class="emoji">👏</span>.`, now:_=>'👏'},
+      {key:'t32',ok:c=>c.s.includes('100'), html:_=>`Cite le nombre <b>100</b>.`},
+      {key:'t33',ok:c=>c.s.includes('🤯'), html:_=>`Ajoute <span class="emoji">🤯</span>.`, now:_=>'🤯'},
+      {key:'t34',ok:c=>/\bvs\b/i.test(c.s), html:_=>`Oppose deux choses avec « <b>vs</b> ».`},
+      {key:'t35',ok:c=>c.s.includes('🙏'), html:_=>`Ajoute <span class="emoji">🙏</span>.`, now:_=>'🙏'},
+      {key:'t36',ok:c=>includesAny(c.s,SPORTS), html:_=>`Mentionne <b>un sport</b> (judo, tennis…).`, now:c=>found(c.s,SPORTS)||'aucun'},
+      {key:'t37',ok:c=>c.s.toLowerCase().includes('soon'), html:_=>`Promets que ça arrive « <b>soon</b> ».`},
+      {key:'t38',ok:c=>c.s.includes('📌'), html:_=>`Épingle-le <span class="emoji">📌</span>.`, now:_=>'📌'},
+      {key:'t39',ok:c=>c.s.includes('👉'), html:_=>`Ajoute <span class="emoji">👉</span>.`, now:_=>'👉'},
+      {key:'t40',ok:c=>includesAny(c.s,GREEK), html:_=>`Glisse <b>une lettre grecque</b> (alpha, sigma…).`, now:c=>found(c.s,GREEK)||'aucune'},
+      {key:'t41',ok:c=>c.s.toLowerCase().includes("let's"), html:_=>`Motive&nbsp;: « <b>let's</b> ».`},
+      {key:'t42',ok:c=>c.s.includes('🎉'), html:_=>`Ajoute <span class="emoji">🎉</span>.`, now:_=>'🎉'},
+      {key:'t43',ok:c=>c.s.toLowerCase().includes('follow'), html:_=>`Demande aux gens de « <b>follow</b> ».`},
+      {key:'t44',ok:c=>c.s.includes('❤'), html:_=>`Ajoute un <span class="emoji">❤️</span>.`, now:_=>'❤'},
+      {key:'t45',ok:c=>tags(c.s)>=2, html:_=>`Il faut <b>au moins 2 hashtags</b> (et toujours un nombre premier).`, now:c=>tags(c.s)},
+      {key:'t46',ok:c=>emojis(c.s)>=3, html:_=>`Au moins <b>3 emojis</b> au total.`, now:c=>emojis(c.s)},
+      {key:'t47',ok:c=>/\bvia\b/i.test(c.s), html:_=>`Crédite ta source&nbsp;: « <b>via</b> @… ».`},
+      {key:'t48',ok:c=>/\brt\b/i.test(c.s), html:_=>`Demande un « <b>rt</b> ».`},
+      {key:'t49',ok:c=>c.s.includes('🚨'), html:_=>`<span class="emoji">🚨</span> C'est urgent. Ajoute le gyrophare.`, now:_=>'🚨'},
+      {key:'t50',ok:c=>plen(c.s)===280, html:_=>`<b>Pile 280 caractères</b>. Pas un de plus, pas un de moins.`, now:c=>plen(c.s)+' / 280', hint:_=>`Ajoute (ou retire) des caractères jusqu'à tomber exactement sur 280.`}
     ]
   });
 }
@@ -635,12 +863,16 @@ function tweetGame(){
 /*  5 · The Form Game (formulaire d'inscription)                       */
 /* ================================================================== */
 function formGame(){
+  const valid=e=>/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e||'');
+  const local=e=>(e||'').split('@')[0]||'';
+  const tld=e=>{const m=(e||'').split('.');return m.length>1?m[m.length-1].toLowerCase():'';};
+  const rev=s=>[...(s||'')].reverse().join('');
   return {
     key:'form', type:'custom', emoji:'🧾', title:'The Form Game',
     sub:'Remplis le formulaire d\'inscription. Si tu y arrives.',
     desc:'Le formulaire d\'inscription',
     winMsg:'🎉 Compte créé. Tu peux maintenant te déconnecter pour toujours.',
-    init:()=>({captcha:gen(),termsClicks:0,username:'',email:'',password:'',confirm:'',age:'',captchaInput:''}),
+    init:()=>({captcha:gen(),termsClicks:0,username:'',displayName:'',email:'',password:'',confirm:'',age:'',phone:'',website:'',country:'',favColor:'',petName:'',favNumber:'',referral:'',captchaInput:''}),
     actions:{
       refreshCaptcha:(c)=>{ c.captcha=gen(); if(c._cap) c._cap.textContent=c.captcha; },
       terms:(c)=>{ c.termsClicks++; }
@@ -649,10 +881,18 @@ function formGame(){
       const box=document.createElement('div'); box.className='box';
       box.innerHTML=
         `<div class="field"><label>Nom d'utilisateur</label><input data-f="username" autocomplete="off" autocapitalize="off"></div>`+
+        `<div class="field"><label>Nom affiché</label><input data-f="displayName" autocomplete="off"></div>`+
         `<div class="field"><label>Email</label><input data-f="email" autocomplete="off" autocapitalize="off"></div>`+
         `<div class="field"><label>Mot de passe</label><input data-f="password" type="text" autocomplete="off"></div>`+
         `<div class="field"><label>Confirme le mot de passe</label><input data-f="confirm" type="text" autocomplete="off"></div>`+
         `<div class="field"><label>Âge</label><input data-f="age" inputmode="numeric" autocomplete="off"></div>`+
+        `<div class="field"><label>Téléphone</label><input data-f="phone" inputmode="tel" autocomplete="off"></div>`+
+        `<div class="field"><label>Site web</label><input data-f="website" autocomplete="off" autocapitalize="off"></div>`+
+        `<div class="field"><label>Pays (en anglais)</label><input data-f="country" autocomplete="off" autocapitalize="off"></div>`+
+        `<div class="field"><label>Couleur préférée (en anglais)</label><input data-f="favColor" autocomplete="off" autocapitalize="off"></div>`+
+        `<div class="field"><label>Nom de ton animal</label><input data-f="petName" autocomplete="off"></div>`+
+        `<div class="field"><label>Nombre préféré</label><input data-f="favNumber" inputmode="numeric" autocomplete="off"></div>`+
+        `<div class="field"><label>Code de parrainage</label><input data-f="referral" autocomplete="off"></div>`+
         `<div class="field"><label>CAPTCHA</label><div style="margin-bottom:8px"><span class="captcha" id="form-cap"></span> <button class="mini" data-act="refreshCaptcha">↻</button></div><input data-f="captchaInput" autocomplete="off" placeholder="Recopie le code"></div>`+
         `<button class="terms-btn" data-act="terms" id="terms-btn">☐ J'accepte les conditions</button>`;
       box.querySelectorAll('input[data-f]').forEach(inp=>{
@@ -672,15 +912,56 @@ function formGame(){
       }
     },
     rules:[
-      {key:'f1', ok:c=>(c.username||'').trim().length>=3, html:_=>`Ton <b>nom d'utilisateur</b> doit faire au moins <b>3 caractères</b>.`},
-      {key:'f2', ok:c=>/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c.email||''), html:_=>`Entre une <b>adresse email valide</b>.`},
-      {key:'f3', ok:c=>/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c.email||'') && !/(gmail|outlook|hotmail|yahoo|icloud)\./i.test(c.email), html:_=>`Ton email ne doit <b>pas</b> venir d'un fournisseur connu (ni gmail, outlook, yahoo…).`},
-      {key:'f4', ok:c=>(c.password||'').length>=8, html:_=>`Le <b>mot de passe</b> doit faire au moins <b>8 caractères</b>.`},
-      {key:'f5', ok:c=>c.username && c.password.includes(c.username), html:_=>`Ton mot de passe doit <b>contenir ton nom d'utilisateur</b>. (Oui, on sait.)`},
-      {key:'f6', ok:c=>c.password.length>0 && c.confirm===[...c.password].reverse().join(''), html:_=>`La <b>confirmation</b> doit être ton mot de passe écrit <b>à l'envers</b>.`},
-      {key:'f7', ok:c=>{const n=+c.age;return isPrime(n)&&n>=18&&n<=99;}, html:_=>`Ton <b>âge</b> doit être un <b>nombre premier</b> entre 18 et 99.`},
-      {key:'f8', ok:c=>c.captchaInput===c.captcha && c.captcha.length>0, html:c=>`Recopie le <b>CAPTCHA</b> exactement&nbsp;: <span class="captcha">${c.captcha}</span>`},
-      {key:'f9', ok:c=>c.termsClicks>=3, html:_=>`Tu dois <b>accepter les conditions</b> (le bouton est… méfiant).`}
+      {key:'f1', ok:c=>(c.username||'').trim().length>=3, html:_=>`Ton <b>nom d'utilisateur</b> doit faire au moins <b>3 caractères</b>.`, now:c=>(c.username||'').length},
+      {key:'f2', ok:c=>/\d/.test(c.username||''), html:_=>`Ton nom d'utilisateur doit contenir <b>un chiffre</b>.`},
+      {key:'f3', ok:c=>/[A-Z]/.test(c.username||''), html:_=>`Ton nom d'utilisateur doit contenir <b>une majuscule</b>.`},
+      {key:'f4', ok:c=>(c.username||'').length>0 && !/\s/.test(c.username||''), html:_=>`Ton nom d'utilisateur ne doit contenir <b>aucun espace</b>.`},
+      {key:'f5', ok:c=>isPrime((c.username||'').length), html:_=>`La <b>longueur</b> du nom d'utilisateur doit être un <b>nombre premier</b>.`, now:c=>(c.username||'').length, hint:_=>`Vise 3, 5, 7, 11, 13… caractères.`},
+      {key:'f6', ok:c=>/\d$/.test(c.username||''), html:_=>`Ton nom d'utilisateur doit <b>se terminer par un chiffre</b>.`},
+      {key:'f7', ok:c=>(c.displayName||'').trim().length>=3, html:_=>`Le <b>nom affiché</b> doit faire au moins <b>3 caractères</b>.`, now:c=>(c.displayName||'').length},
+      {key:'f8', ok:c=>c.displayName && c.displayName!==c.username, html:_=>`Le nom affiché doit être <b>différent</b> du nom d'utilisateur.`},
+      {key:'f9', ok:c=>c.username && (c.displayName||'').includes(c.username), html:_=>`… mais le nom affiché doit quand même <b>contenir</b> le nom d'utilisateur.`, hint:_=>`Reprends ton pseudo et ajoute quelque chose autour.`},
+      {key:'f10',ok:c=>hasEmoji(c.displayName||''), html:_=>`Le nom affiché doit contenir <b>un emoji</b>.`},
+      {key:'f11',ok:c=>valid(c.email), html:_=>`Entre une <b>adresse email valide</b>.`},
+      {key:'f12',ok:c=>valid(c.email) && !/(gmail|outlook|hotmail|yahoo|icloud)\./i.test(c.email), html:_=>`Ton email ne doit <b>pas</b> venir d'un fournisseur connu (ni gmail, outlook, yahoo…).`},
+      {key:'f13',ok:c=>c.username && local(c.email).toLowerCase().includes(c.username.toLowerCase()), html:_=>`La partie avant le @ doit <b>contenir ton nom d'utilisateur</b>.`},
+      {key:'f14',ok:c=>local(c.email).length>=4, html:_=>`La partie avant le @ doit faire <b>au moins 4 caractères</b>.`, now:c=>local(c.email).length},
+      {key:'f15',ok:c=>valid(c.email) && tld(c.email)!=='com', html:_=>`Ton email ne doit <b>pas</b> finir en « .com ».`, now:c=>tld(c.email)||'—', hint:_=>`Essaie .org, .net, .io, .fr…`},
+      {key:'f16',ok:c=>(c.password||'').length>=8, html:_=>`Le <b>mot de passe</b> doit faire au moins <b>8 caractères</b>.`, now:c=>(c.password||'').length},
+      {key:'f17',ok:c=>(c.password||'').length>=12, html:_=>`En fait, <b>au moins 12 caractères</b>.`, now:c=>(c.password||'').length},
+      {key:'f18',ok:c=>/[A-Z]/.test(c.password||''), html:_=>`Le mot de passe doit contenir <b>une majuscule</b>.`},
+      {key:'f19',ok:c=>/[a-z]/.test(c.password||''), html:_=>`Le mot de passe doit contenir <b>une minuscule</b>.`},
+      {key:'f20',ok:c=>/\d/.test(c.password||''), html:_=>`Le mot de passe doit contenir <b>un chiffre</b>.`},
+      {key:'f21',ok:c=>digs(c.password)>=2, html:_=>`Le mot de passe doit contenir <b>au moins 2 chiffres</b>.`, now:c=>digs(c.password)},
+      {key:'f22',ok:c=>/[^a-zA-Z0-9]/.test(c.password||''), html:_=>`Le mot de passe doit contenir <b>un caractère spécial</b>.`},
+      {key:'f23',ok:c=>c.username && (c.password||'').includes(c.username), html:_=>`Le mot de passe doit <b>contenir ton nom d'utilisateur</b>. (Oui, on sait.)`},
+      {key:'f24',ok:c=>!/password/i.test(c.password||''), html:_=>`Le mot de passe ne doit pas contenir le mot « <b>password</b> ». Sérieux.`},
+      {key:'f25',ok:c=>(c.password||'').length>0 && !/\s/.test(c.password||''), html:_=>`Le mot de passe ne doit contenir <b>aucun espace</b>.`},
+      {key:'f26',ok:c=>(c.password||'').length>0 && c.confirm===rev(c.password), html:_=>`La <b>confirmation</b> doit être ton mot de passe écrit <b>à l'envers</b>.`, hint:_=>`Recopie le mot de passe en inversant l'ordre des caractères.`},
+      {key:'f27',ok:c=>/^\d+$/.test((c.age||'').trim()), html:_=>`Ton <b>âge</b> doit être un nombre entier.`},
+      {key:'f28',ok:c=>isPrime(+c.age), html:_=>`Ton âge doit être un <b>nombre premier</b>.`, now:c=>c.age||'—'},
+      {key:'f29',ok:c=>{const n=+c.age;return n>=18&&n<=99;}, html:_=>`Ton âge doit être <b>entre 18 et 99</b>.`, hint:_=>`Premiers valides&nbsp;: 19, 23, 29, 31, 37, 41, 43, 47, 53…`},
+      {key:'f30',ok:c=>/^\+?\d{8,}$/.test((c.phone||'').trim()), html:_=>`Ton <b>téléphone</b>&nbsp;: au moins 8 chiffres (un « + » optionnel devant).`},
+      {key:'f31',ok:c=>(c.phone||'').trim().startsWith('+'), html:_=>`Le téléphone doit <b>commencer par +</b> (indicatif international).`},
+      {key:'f32',ok:c=>digs(c.phone)>0 && digs(c.phone)%2===0, html:_=>`Le téléphone doit contenir un <b>nombre pair de chiffres</b>.`, now:c=>digs(c.phone)},
+      {key:'f33',ok:c=>isPrime(digitSum(c.phone)), html:_=>`La <b>somme des chiffres</b> du téléphone doit être un nombre premier.`, now:c=>digitSum(c.phone)},
+      {key:'f34',ok:c=>/^https:\/\//.test(c.website||''), html:_=>`Ton <b>site web</b> doit commencer par « https:// ».`},
+      {key:'f35',ok:c=>/\.(io|dev)(\/|$)/.test((c.website||'').toLowerCase()), html:_=>`Ton site doit finir en « <b>.io</b> » ou « <b>.dev</b> » (pas .com).`},
+      {key:'f36',ok:c=>(c.website||'').length>=12, html:_=>`L'URL doit faire <b>au moins 12 caractères</b>.`, now:c=>(c.website||'').length},
+      {key:'f37',ok:c=>c.username && (c.website||'').toLowerCase().includes(c.username.toLowerCase()), html:_=>`L'URL doit <b>contenir ton nom d'utilisateur</b>.`},
+      {key:'f38',ok:c=>COUNTRIES.includes((c.country||'').trim().toLowerCase()), html:_=>`Entre un <b>pays valide en anglais</b> (france, japan, brazil…).`, now:c=>(c.country||'').toLowerCase()||'—'},
+      {key:'f39',ok:c=>COLORS.includes((c.favColor||'').trim().toLowerCase()), html:_=>`Entre une <b>couleur valide en anglais</b> (blue, green…).`, now:c=>(c.favColor||'').toLowerCase()||'—'},
+      {key:'f40',ok:c=>(c.favColor||'').trim().toLowerCase()!=='red', html:_=>`Ta couleur préférée ne peut <b>pas</b> être « red ». Le rouge est réservé. 🔴`, hint:_=>`Choisis n'importe quelle autre couleur de la liste.`},
+      {key:'f41',ok:c=>(c.petName||'').trim().length>=2, html:_=>`Le <b>nom de ton animal</b> doit faire au moins 2 caractères.`},
+      {key:'f42',ok:c=>c.petName && c.petName!==c.username, html:_=>`Ton animal ne peut pas avoir le <b>même nom</b> que ton pseudo.`},
+      {key:'f43',ok:c=>/[aeiouy]/i.test(c.petName||''), html:_=>`Le nom de l'animal doit contenir <b>une voyelle</b>.`},
+      {key:'f44',ok:c=>isPrime(+c.favNumber), html:_=>`Ton <b>nombre préféré</b> doit être un nombre premier.`, now:c=>c.favNumber||'—'},
+      {key:'f45',ok:c=>+c.favNumber>50, html:_=>`Ton nombre préféré doit être <b>supérieur à 50</b>.`},
+      {key:'f46',ok:c=>(c.favNumber||'')!=='' && isPalinNum(c.favNumber.trim()), html:_=>`Ton nombre préféré doit être un <b>palindrome</b> (se lit pareil dans les deux sens).`, hint:_=>`Premiers palindromes &gt; 50&nbsp;: 101, 131, 151, 181, 191, 313, 353…`},
+      {key:'f47',ok:c=>/^[A-Z0-9]{6}$/.test((c.referral||'').trim()), html:_=>`Le <b>code de parrainage</b>&nbsp;: exactement 6 caractères (MAJUSCULES ou chiffres).`, now:c=>(c.referral||'').length},
+      {key:'f48',ok:c=>c.username && (c.displayName||'').length>=c.username.length+2, html:_=>`Le nom affiché doit faire <b>au moins 2 caractères de plus</b> que le nom d'utilisateur.`},
+      {key:'f49',ok:c=>c.captchaInput===c.captcha && c.captcha.length>0, html:c=>`Recopie le <b>CAPTCHA</b> exactement&nbsp;: <span class="captcha">${c.captcha}</span>`},
+      {key:'f50',ok:c=>c.termsClicks>=3, html:_=>`Tu dois <b>accepter les conditions</b> (le bouton est… méfiant).`, now:c=>c.termsClicks+' clic(s)'}
     ]
   };
 }
@@ -694,9 +975,37 @@ function optsHtml(q,labels,ctx){
   ).join('')+`</div>`;
 }
 function surveyGame(){
-  const A='ans';
-  const defined=(c,...qs)=>qs.every(q=>c.ans[q]!=null);
-  const countA=c=>['q1','q2','q3','q4'].filter(q=>c.ans[q]===0).length;
+  const L4=['A','B','C','D'];
+  const letterOf=v=>v==null?'—':L4[v];
+  const rules=[];
+  const hintTxt=_=>`Sélectionne une option ci-dessous. L'indicateur « actuel » montre ta réponse en cours.`;
+  function add(prompt,ok){
+    const q='q'+(rules.length+1);
+    rules.push({
+      key:q,
+      ok:c=>ok(c,q),
+      html:c=>prompt+optsHtml(q,L4,c),
+      now:c=>letterOf(c.ans[q]),
+      hint:hintTxt
+    });
+  }
+  add(`Choisis la réponse <b>B</b>.`,(c,q)=>c.ans[q]===1);
+  add(`Choisis une réponse <b>différente</b> de la question 1.`,(c,q)=>c.ans[q]!=null && c.ans[q]!==c.ans.q1);
+  add(`Choisis la <b>même</b> lettre qu'à la question 1.`,(c,q)=>c.ans[q]!=null && c.ans[q]===c.ans.q1);
+  const picks=[2,3,0,1]; // C, D, A, B
+  for(let n=4;n<=50;n++){
+    const mode=n%3;
+    if(mode===0){
+      const want=picks[n%4];
+      add(`Choisis la réponse <b>${L4[want]}</b>.`,(c,q)=>c.ans[q]===want);
+    }else if(mode===1){
+      const ref='q'+(n-1);
+      add(`Choisis la <b>même</b> lettre qu'à la question ${n-1}.`,(c,q)=>c.ans[q]!=null && c.ans[q]===c.ans[ref]);
+    }else{
+      const ref='q'+(n-2);
+      add(`Choisis une lettre <b>différente</b> de la question ${n-2}.`,(c,q)=>c.ans[q]!=null && c.ans[q]!==c.ans[ref]);
+    }
+  }
   return {
     key:'survey', type:'custom', emoji:'📋', title:'The Survey Game',
     sub:'Réponds correctement. Les bonnes réponses changent.',
@@ -704,13 +1013,7 @@ function surveyGame(){
     winMsg:'🎉 Sondage complété. Tes données ont déjà été revendues.',
     init:()=>({ans:{}}),
     actions:{ ans:(c,arg)=>{ const [q,i]=arg.split('|'); c.ans[q]=+i; } },
-    rules:[
-      {key:'q1', ok:c=>c.ans.q1===1, html:c=>`Choisis la réponse <b>B</b>.`+optsHtml('q1',['A','B','C','D'],c)},
-      {key:'q2', ok:c=>c.ans.q2!=null && c.ans.q2!==c.ans.q1, html:c=>`Choisis une réponse <b>différente</b> de la question 1.`+optsHtml('q2',['A','B','C','D'],c)},
-      {key:'q3', ok:c=>c.ans.q3!=null && c.ans.q3===c.ans.q1, html:c=>`Choisis la <b>même</b> lettre que la question 1.`+optsHtml('q3',['A','B','C','D'],c)},
-      {key:'q4', ok:c=>defined(c,'q1','q2','q3','q4') && ((c.ans.q1+c.ans.q2+c.ans.q3+c.ans.q4)%2===0), html:c=>`La <b>somme</b> de tes réponses (A=1, B=2, C=3, D=4) doit être <b>paire</b>.`+optsHtml('q4',['A','B','C','D'],c)},
-      {key:'q5', ok:c=>c.ans.q5!=null && c.ans.q5===countA(c), html:c=>`Combien de fois as-tu choisi <b>« A »</b> aux questions 1 à 4&nbsp;? (actuellement&nbsp;: ${countA(c)})`+optsHtml('q5',['0','1','2','3'],c)}
-    ]
+    rules
   };
 }
 
@@ -734,15 +1037,55 @@ function clickerGame(){
       return box;
     },
     onRender(ctx){ if(ctx._cnt) ctx._cnt.textContent=ctx.clicks; },
-    rules:[
-      {key:'k1', ok:c=>c.clicks>=1, html:_=>`Clique sur le <b>gros bouton</b>.`},
-      {key:'k2', ok:c=>c.clicks>0 && c.clicks%5===0, html:c=>`Le compteur doit être un <b>multiple de 5</b>. (${c.clicks})`},
-      {key:'k3', ok:c=>c.clicks%2===0, html:_=>`Le compteur doit être <b>pair</b>.`},
-      {key:'k4', ok:c=>c.clicks%3===0, html:_=>`Le compteur doit être un <b>multiple de 3</b>.`},
-      {key:'k5', ok:c=>digitSum(c.clicks)===3, html:c=>`La <b>somme des chiffres</b> du compteur doit faire <b>3</b>. (${digitSum(c.clicks)})`},
-      {key:'k6', ok:c=>Date.now()-c.last>=3000, html:_=>`Maintenant <b>arrête de cliquer</b> pendant <b>3 secondes</b>. ✋`}
-    ]
+    rules:clickerRules()
   };
+}
+function clickerRules(){
+  const r=[];
+  const D=n=>n;
+  r.push({key:'k_start', ok:c=>c.clicks>=1, html:_=>`Clique sur le <b>gros bouton</b>.`, now:c=>c.clicks});
+  const divisors=[2,3,4,5,6,8,9,10,12,15,18,20,24,30,36,40,45,60,72,90,120,180,360];
+  divisors.forEach(d=>r.push({
+    key:'k_d'+d,
+    ok:c=>c.clicks>0 && c.clicks%d===0,
+    html:_=>`Le compteur doit être un <b>multiple de ${d}</b>.`,
+    now:c=>c.clicks,
+    hint:_=>`Continue de cliquer jusqu'à un multiple de ${d}.`
+  }));
+  [50,100,200,300,360].forEach(t=>r.push({
+    key:'k_min'+t,
+    ok:c=>c.clicks>=t,
+    html:_=>`Le compteur doit atteindre <b>${t}</b>.`,
+    now:c=>c.clicks
+  }));
+  const props=[
+    ['k_ds9',  c=>c.clicks>0 && digitSum(c.clicks)===9, `La <b>somme des chiffres</b> du compteur doit faire <b>9</b>.`, c=>digitSum(c.clicks)],
+    ['k_dsodd',c=>c.clicks>0 && digitSum(c.clicks)%2===1, `La somme des chiffres du compteur doit être <b>impaire</b>.`, c=>digitSum(c.clicks)],
+    ['k_ds12', c=>c.clicks>0 && digitSum(c.clicks)<=12, `La somme des chiffres ne doit pas dépasser <b>12</b>.`, c=>digitSum(c.clicks)],
+    ['k_ds3',  c=>c.clicks>0 && digitSum(c.clicks)%3===0, `La somme des chiffres doit être un <b>multiple de 3</b>.`, c=>digitSum(c.clicks)],
+    ['k_dssq', c=>c.clicks>0 && isSquare(digitSum(c.clicks)), `La somme des chiffres doit être un <b>carré parfait</b> (1, 4, 9…).`, c=>digitSum(c.clicks)],
+    ['k_last0',c=>c.clicks>0 && c.clicks%10===0, `Le compteur doit <b>finir par 0</b>.`, c=>c.clicks],
+    ['k_3dig', c=>c.clicks>=100 && c.clicks<=999, `Le compteur doit avoir <b>exactement 3 chiffres</b>.`, c=>c.clicks],
+    ['k_nprime',c=>c.clicks>1 && !isPrime(c.clicks), `Le compteur ne doit <b>pas</b> être un nombre premier.`, c=>c.clicks],
+    ['k_n7',   c=>c.clicks>0 && c.clicks%7!==0, `Le compteur ne doit <b>pas</b> être un multiple de 7.`, c=>c.clicks],
+    ['k_n11',  c=>c.clicks>0 && c.clicks%11!==0, `Le compteur ne doit <b>pas</b> être un multiple de 11.`, c=>c.clicks],
+    ['k_has3', c=>(''+c.clicks).includes('3'), `Le compteur doit contenir le chiffre <b>3</b>.`, c=>c.clicks],
+    ['k_has6', c=>(''+c.clicks).includes('6'), `Le compteur doit contenir le chiffre <b>6</b>.`, c=>c.clicks],
+    ['k_no9',  c=>c.clicks>0 && !(''+c.clicks).includes('9'), `Le compteur ne doit <b>pas</b> contenir le chiffre 9.`, c=>c.clicks],
+    ['k_first3',c=>(''+c.clicks)[0]==='3', `Le compteur doit <b>commencer par 3</b>.`, c=>c.clicks],
+    ['k_eq3',  c=>c.clicks>0 && digitSum(c.clicks)===(''+c.clicks).length*3, `La somme des chiffres doit valoir <b>3 × le nombre de chiffres</b>.`, c=>digitSum(c.clicks)+' / '+((''+c.clicks).length*3)],
+    ['k_end60',c=>(''+c.clicks).endsWith('60'), `Le compteur doit <b>finir par 60</b>.`, c=>c.clicks],
+    ['k_no4',  c=>c.clicks>0 && !(''+c.clicks).includes('4'), `Le compteur ne doit <b>pas</b> contenir le chiffre 4.`, c=>c.clicks]
+  ];
+  props.forEach(p=>r.push({key:p[0],ok:p[1],html:_=>p[2],now:p[3],hint:_=>`Astuce&nbsp;: un compteur à <b>360</b> satisfait toutes les règles numériques d'un coup.`}));
+  [3,5,7,10].forEach(sec=>r.push({
+    key:'k_stop'+sec,
+    ok:c=>Date.now()-c.last>=sec*1000,
+    html:_=>`Et maintenant&nbsp;: <b>arrête de cliquer pendant ${sec} secondes</b>. ✋`,
+    now:c=>Math.max(0,Math.round((Date.now()-c.last)/1000))+'s',
+    hint:_=>`Lâche la souris&nbsp;! Le compteur « actuel » indique les secondes écoulées.`
+  }));
+  return r;
 }
 
 /* ================================================================== */
@@ -809,6 +1152,22 @@ const GAMES=[ aydanGame(), usernameGame(), bioGame(), tweetGame(), formGame(), s
     localStorage.setItem('ag-theme',light?'light':'dark');
     apply();
   });
+})();
+
+/* ================================================================== */
+/*  Ligne « Mise à jour » (date + heure réelles de mise à jour)        */
+/* ================================================================== */
+(function(){
+  const BUILD='2026-06-14T18:05:00Z';   // ⟵ tampon de mise à jour
+  const MOIS=['janvier','février','mars','avril','mai','juin','juillet','août',
+              'septembre','octobre','novembre','décembre'];
+  const d=new Date(BUILD);
+  const pad=n=>String(n).padStart(2,'0');
+  const txt=isNaN(d)?'' :
+    'Mise à jour le '+d.getDate()+' '+MOIS[d.getMonth()]+' '+d.getFullYear()+
+    ' à '+pad(d.getHours())+':'+pad(d.getMinutes());
+  const el=document.getElementById('update-line');
+  if(el) el.textContent=txt;
 })();
 </script>
 </body>

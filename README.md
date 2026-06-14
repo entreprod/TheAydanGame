@@ -12,29 +12,27 @@ vanilla — **un seul fichier, zéro dépendance, fonctionne hors-ligne**.
 - 🔴 Thème rouge, typographie sobre
 - 🕸️ Fond à grille animée qui se déforme et s'illumine autour du curseur
 - 🌙 Phase de la Lune et heure calculées en local (aucune API externe)
-- ✅ 20 règles qui se débloquent une par une
+- ✅ **7 jeux, 50 règles chacun**, qui se débloquent une par une
+- 🕒 Ligne « Mise à jour … » (date et heure réelles) en haut de la page
+- 🔢 Un indicateur **« actuel »** sur chaque règle pour voir où on en est
+- ❓ Un bouton **d'aide** « ? » par règle, avec un message contextuel
 
-## Les règles
+## Les jeux
 
-| # | Règle |
-|---|-------|
-| 1–4 | longueur ≥ 5, un chiffre, une majuscule, un caractère spécial |
-| 5 | la somme des chiffres fait 25 |
-| 6 | inclure un mois de l'année |
-| 7 | inclure un chiffre romain |
-| 8 | citer un sponsor (Pepsi / Starbucks / Shell) |
-| 9 | les chiffres romains multipliés font 35 |
-| 10 | inclure la phase actuelle de la Lune (emoji) |
-| 11 | inclure un symbole d'élément du tableau périodique |
-| 12 | inclure le CAPTCHA |
-| 13 | la longueur doit être un nombre premier |
-| 14 | inclure l'heure actuelle (mise à jour en direct) |
-| 15 | inclure une année bissextile |
-| 16 | 🥚 garder Paul l'œuf en vie |
-| 17 | inclure une affirmation positive |
-| 18 | 💪 |
-| 19 | le sacrifice : choisir 2 lettres interdites |
-| 20 | 🔥 éteindre le feu |
+Chaque jeu pousse **50 règles** de plus en plus absurdes et contradictoires :
+
+| Jeu | Principe |
+|-----|----------|
+| 🔐 The Aydan Game | le mot de passe impossible (œuf Paul, sacrifice, feu…) |
+| 🏷️ The Username Game | le pseudo gamer parfait (xX…Xx) |
+| 📝 The Bio Game | la bio de profil idéale |
+| 🐦 The Tweet Game | le tweet de 280 caractères pile |
+| 🧾 The Form Game | le formulaire d'inscription piégé |
+| 📋 The Survey Game | le questionnaire qui se contredit |
+| 👆 The Clicker Game | le bouton aux 50 contraintes |
+
+Chaque règle affiche en permanence un indicateur **« actuel »** (où tu en es) et
+un bouton **« ? »** qui révèle une aide contextuelle.
 
 ## Lancer en local
 
