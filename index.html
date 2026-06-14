@@ -7,10 +7,10 @@
 <meta name="color-scheme" content="dark light">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="description" content="The Aydan Game — choisis un mot de passe et survis à des règles de plus en plus absurdes. Un jeu de mot de passe impossible à gagner.">
+<meta name="description" content="The Aydan Game — une collection de jeux impossibles : mot de passe, pseudo, bio, tweet, formulaire, sondage et clicker, avec des règles de plus en plus absurdes.">
 <title>The Aydan Game</title>
 <meta property="og:title" content="The Aydan Game">
-<meta property="og:description" content="The Aydan Game — choisis un mot de passe et survis à des règles de plus en plus absurdes.">
+<meta property="og:description" content="Une collection de jeux impossibles aux règles de plus en plus absurdes.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://theaydangame.vercel.app">
 <link rel="canonical" href="https://theaydangame.vercel.app">
@@ -74,12 +74,12 @@
     backdrop-filter:blur(6px);
     box-shadow:0 18px 50px rgba(0,0,0,.45);
   }
-  textarea{
-    width:100%;min-height:120px;resize:vertical;
-    background:transparent;border:none;outline:none;
-    color:var(--text);font:500 19px/1.5 inherit;
-    caret-color:var(--red);
+  .box textarea,.box input.single{
+    width:100%;background:transparent;border:none;outline:none;
+    color:var(--text);font:500 19px/1.5 inherit;caret-color:var(--red);
   }
+  .box textarea{min-height:120px;resize:vertical}
+  .box input.single{font-size:22px;font-weight:700}
   .meta{
     display:flex;justify-content:space-between;align-items:center;
     margin-top:8px;padding-top:10px;border-top:1px solid rgba(255,45,45,.16);
@@ -141,6 +141,47 @@
     font-size:20px;font-weight:700;color:var(--green);
   }
 
+  /* ── Champs (form) ─────────────────────────────────────── */
+  .field{margin-bottom:14px}
+  .field label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px;font-weight:600}
+  .field input{
+    width:100%;padding:11px 13px;border-radius:10px;
+    background:rgba(0,0,0,.25);border:1px solid var(--red-dim);
+    color:var(--text);font:500 16px inherit;outline:none;
+  }
+  .field input:focus{border-color:var(--red)}
+  body.light .field input{background:rgba(255,255,255,.55)}
+  .terms-btn{
+    width:100%;padding:12px;border-radius:10px;cursor:pointer;
+    background:rgba(255,45,45,.08);border:1px solid var(--red-dim);
+    color:var(--text);font:600 15px inherit;
+  }
+  .terms-btn:hover{border-color:var(--red)}
+
+  /* ── Options (survey) ──────────────────────────────────── */
+  .opts{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+  .opt{
+    text-align:left;padding:10px 14px;border-radius:10px;
+    border:1px solid var(--red-dim);background:rgba(0,0,0,.18);
+    color:var(--text);cursor:pointer;font:500 15px inherit;
+  }
+  .opt:hover{border-color:var(--red)}
+  .opt.sel{background:var(--red);color:#160000;border-color:var(--red);font-weight:700}
+  body.light .opt{background:rgba(255,255,255,.45)}
+  body.light .opt.sel{color:#fff0f0}
+
+  /* ── Clicker ───────────────────────────────────────────── */
+  .clicker{display:flex;flex-direction:column;align-items:center;gap:14px;padding:14px 0}
+  .click-count{font-size:46px;font-weight:800;color:var(--red);line-height:1}
+  .click-btn{
+    width:160px;height:160px;border-radius:50%;border:none;cursor:pointer;
+    background:radial-gradient(circle at 40% 35%,var(--red-soft),var(--red));
+    color:#160000;font-weight:800;font-size:22px;letter-spacing:.05em;
+    box-shadow:0 12px 40px rgba(255,45,45,.4);
+    transition:transform .06s;user-select:none;-webkit-tap-highlight-color:transparent;
+  }
+  .click-btn:active{transform:scale(.93)}
+
   /* ── Bouton theme ──────────────────────────────────────── */
   #theme-toggle{
     position:fixed;top:18px;right:20px;z-index:200;
@@ -156,6 +197,44 @@
     width:20px;height:20px;fill:none;stroke:currentColor;
     stroke-width:2;stroke-linecap:round;stroke-linejoin:round;
   }
+
+  /* ── Bouton menu + tiroir ──────────────────────────────── */
+  #menu-toggle{
+    position:fixed;top:18px;left:20px;z-index:200;
+    width:42px;height:42px;border-radius:50%;
+    border:1.5px solid var(--red-dim);
+    background:rgba(20,4,4,.72);backdrop-filter:blur(6px);
+    cursor:pointer;display:grid;place-items:center;color:var(--red);
+    transition:background .25s,border-color .25s;
+  }
+  #menu-toggle:hover{border-color:var(--red)}
+  #menu-toggle svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+  body.light #menu-toggle,body.light #theme-toggle{background:rgba(255,245,245,.88);border-color:#f5b0b0}
+  #menu-overlay{
+    position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.55);
+    opacity:0;pointer-events:none;transition:opacity .25s;
+  }
+  #menu-overlay.open{opacity:1;pointer-events:auto}
+  #menu{
+    position:fixed;top:0;left:0;bottom:0;z-index:310;width:min(330px,86vw);
+    background:rgba(14,2,2,.97);backdrop-filter:blur(10px);
+    border-right:1.5px solid var(--red-dim);
+    transform:translateX(-100%);transition:transform .28s cubic-bezier(.4,0,.2,1);
+    padding:74px 14px 24px;overflow-y:auto;
+  }
+  #menu.open{transform:none}
+  body.light #menu{background:rgba(255,248,248,.98);border-color:#f5b0b0}
+  #menu h2{font-size:13px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);margin:0 8px 14px}
+  .game-item{
+    display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;
+    padding:12px;border-radius:12px;border:1px solid transparent;
+    background:transparent;color:var(--text);cursor:pointer;margin-bottom:6px;font:inherit;
+  }
+  .game-item:hover{background:rgba(255,45,45,.08)}
+  .game-item.active{border-color:var(--red-dim);background:rgba(255,45,45,.1)}
+  .gi-emoji{font-size:24px;flex:0 0 auto;line-height:1.2}
+  .gi-title{font-weight:700;font-size:16px}
+  .gi-desc{font-size:12px;color:var(--muted);margin-top:2px}
 
   /* ── Light mode ────────────────────────────────────────── */
   body.light{
@@ -192,36 +271,35 @@
   body.light .letters button{background:#fff0f0;border-color:#f5b0b0;color:#160202}
   body.light .letters button.chosen{background:var(--red);color:#fff0f0;border-color:var(--red)}
   body.light .win{background:rgba(15,140,70,.08);border-color:#138f4a;color:#138f4a}
-  body.light #theme-toggle{background:rgba(255,245,245,.88);border-color:#f5b0b0}
+  body.light .terms-btn{background:rgba(196,26,26,.06)}
 </style>
 </head>
 <body>
 <canvas id="grid"></canvas>
+
+<button id="menu-toggle" aria-label="Menu des jeux" title="Jeux">
+  <svg viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+</button>
 <button id="theme-toggle" aria-label="Basculer clair / sombre" title="Clair / sombre">
   <svg id="tg-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
   <svg id="tg-moon" viewBox="0 0 24 24" style="display:none"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
 </button>
+
+<div id="menu-overlay"></div>
+<nav id="menu"><h2>Jeux</h2><div id="game-list"></div></nav>
+
 <div class="wrap">
   <header>
-    <h1>The Aydan Game<span class="caret" aria-hidden="true"></span></h1>
-    <p>Choisis un mot de passe. Bonne chance.</p>
+    <h1><span id="game-title">The Aydan Game</span><span class="caret" aria-hidden="true"></span></h1>
+    <p id="game-sub">Choisis un mot de passe. Bonne chance.</p>
   </header>
-
-  <div class="box">
-    <textarea id="pw" placeholder="Commence à taper…" spellcheck="false" autocomplete="off"></textarea>
-    <div class="meta">
-      <span id="count">0 caractères</span>
-      <span>🔴 The Aydan Game</span>
-    </div>
-  </div>
-
-  <div class="rules" id="rules"></div>
+  <div id="app"></div>
 </div>
 
 <script>
-/* ------------------------------------------------------------------ */
+/* ================================================================== */
 /*  Grille animée réactive à la souris                                 */
-/* ------------------------------------------------------------------ */
+/* ================================================================== */
 (function(){
   const canvas=document.getElementById('grid');
   const ctx=canvas.getContext('2d');
@@ -283,204 +361,434 @@
   requestAnimationFrame(frame);
 })();
 
-/* ------------------------------------------------------------------ */
-/*  Le jeu                                                             */
-/* ------------------------------------------------------------------ */
-const ta=document.getElementById('pw');
-const list=document.getElementById('rules');
-const count=document.getElementById('count');
+/* ================================================================== */
+/*  Helpers partagés                                                   */
+/* ================================================================== */
+function plen(s){return [...(s||'')].length;}
+function isPrime(n){n=+n;if(!Number.isInteger(n)||n<2)return false;for(let i=2;i*i<=n;i++)if(n%i===0)return false;return true;}
+function digitSum(s){return ((s+'').match(/\d/g)||[]).reduce((a,c)=>a+ +c,0);}
+function includesAny(s,arr){const l=(s||'').toLowerCase();return arr.some(x=>l.includes(x));}
+function hasEmoji(s){return /\p{Extended_Pictographic}/u.test(s||'');}
+const CAPCHARS='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+function gen(){let s='';for(let i=0;i<5;i++)s+=CAPCHARS[Math.random()*CAPCHARS.length|0];return s;}
+function romanInt(s){const m={I:1,V:5,X:10,L:50,C:100,D:500,M:1000};let t=0;for(let i=0;i<s.length;i++){t+=(m[s[i+1]]>m[s[i]])?-m[s[i]]:m[s[i]];}return t;}
+function romanProduct(s){const tk=(s||'').match(/[IVXLCDM]+/g);if(!tk)return null;return tk.reduce((a,t)=>a*romanInt(t),1);}
+function hasLeap(s){for(let i=0;i+4<=(s||'').length;i++){const seg=s.slice(i,i+4);if(/^\d{4}$/.test(seg)){const y=+seg;if(y%4===0&&(y%100!==0||y%400===0))return true;}}return false;}
+function nowTimes(){const d=new Date(),h=d.getHours(),m=String(d.getMinutes()).padStart(2,'0');return [h+':'+m, String(h).padStart(2,'0')+':'+m];}
+function moonEmoji(){const ref=Date.UTC(2000,0,6,18,14),syn=29.530588853;let f=(((Date.now()-ref)/86400000)%syn+syn)%syn/syn;return ['🌑','🌒','🌓','🌔','🌕','🌖','🌗','🌘'][Math.round(f*8)%8];}
+const DAYS_EN=['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
+function dayNow(){return DAYS_EN[new Date().getDay()];}
 
-const SPONSORS=['pepsi','starbucks','shell'];
-const MONTHS=['january','february','march','april','may','june','july',
-              'august','september','october','november','december'];
-const AFFIRM=['i am loved','i am enough','i am worthy'];
-const ELEMENTS=['He','Li','Be','Ne','Na','Mg','Al','Si','Cl','Ar','Ca','Sc','Ti',
-  'Cr','Mn','Fe','Co','Ni','Cu','Zn','Ga','Ge','As','Se','Br','Kr','Rb','Sr','Zr',
-  'Nb','Mo','Ru','Rh','Pd','Ag','Cd','In','Sn','Sb','Te','Xe','Cs','Ba','La','Ce',
-  'Nd','Sm','Eu','Gd','Tb','Dy','Ho','Er','Tm','Yb','Lu','Hf','Ta','Re','Os','Ir',
-  'Pt','Au','Hg','Tl','Pb','Bi','Po','At','Rn','Ra','Th','Pa','Np','Pu'];
+/* ================================================================== */
+/*  Moteur de jeu générique (règles progressives)                      */
+/* ================================================================== */
+function createGame(cfg){
+  const ctx = cfg.init ? cfg.init() : {};
+  if(cfg.type==='text' && ctx.s===undefined) ctx.s='';
+  let unlocked=1;
+  const fired=new Set();
+  let listEl=null, panelEl=null, root=null, timer=null;
+  const ruleEls={}; let winEl=null;
 
-const CHARS='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-let captcha=gen();
-let banned=[];          // sacrifice
-let unlocked=1;
-const fired=new Set();  // side-effects déjà déclenchés
+  const api={ evaluate, ctx,
+    setText(str){ ctx.s=str; if(ctx._ta) ctx._ta.value=str; } };
 
-function gen(){let s='';for(let i=0;i<5;i++)s+=CHARS[Math.random()*CHARS.length|0];return s;}
-function plen(s){return [...s].length;}
-function isPrime(n){if(n<2)return false;for(let i=2;i*i<=n;i++)if(n%i===0)return false;return true;}
-function digitSum(s){return (s.match(/\d/g)||[]).reduce((a,c)=>a+ +c,0);}
-function includesAny(s,arr){const l=s.toLowerCase();return arr.some(x=>l.includes(x));}
-
-function romanInt(s){
-  const m={I:1,V:5,X:10,L:50,C:100,D:500,M:1000};let t=0;
-  for(let i=0;i<s.length;i++){t+=(m[s[i+1]]>m[s[i]])?-m[s[i]]:m[s[i]];}
-  return t;
-}
-function romanProduct(s){
-  const tk=s.match(/[IVXLCDM]+/g);
-  if(!tk)return null;
-  return tk.reduce((a,t)=>a*romanInt(t),1);
-}
-function hasLeap(s){
-  for(let i=0;i+4<=s.length;i++){
-    const seg=s.slice(i,i+4);
-    if(/^\d{4}$/.test(seg)){const y=+seg;if(y%4===0&&(y%100!==0||y%400===0))return true;}
+  function evaluate(){
+    let loop=true;
+    while(loop){
+      loop=false;
+      let all=true;
+      for(let i=0;i<unlocked;i++){ if(!cfg.rules[i].ok(ctx)){all=false;break;} }
+      if(all && unlocked<cfg.rules.length){
+        unlocked++;
+        const r=cfg.rules[unlocked-1];
+        if(!fired.has(r.key)){ fired.add(r.key); if(cfg.onUnlock) cfg.onUnlock(r.key,api); }
+        loop=true;
+      }
+    }
+    render();
   }
-  return false;
-}
-function times(){
-  const d=new Date(),h=d.getHours(),m=String(d.getMinutes()).padStart(2,'0');
-  return [h+':'+m, String(h).padStart(2,'0')+':'+m];
-}
-function moon(){
-  const ref=Date.UTC(2000,0,6,18,14),syn=29.530588853;
-  let f=(((Date.now()-ref)/86400000)%syn+syn)%syn/syn;
-  return ['🌑','🌒','🌓','🌔','🌕','🌖','🌗','🌘'][Math.round(f*8)%8];
-}
-function fires(){return (ta.value.match(/🔥/gu)||[]).length;}
 
-/* --- définition des règles --- */
-const rules=[
- {key:'len5',  ok:s=>plen(s)>=5,
-   html:_=>`Ton mot de passe doit faire au moins <b>5 caractères</b>.`},
- {key:'num',   ok:s=>/\d/.test(s),
-   html:_=>`Ton mot de passe doit contenir <b>un chiffre</b>.`},
- {key:'upper', ok:s=>/[A-Z]/.test(s),
-   html:_=>`Ton mot de passe doit contenir <b>une majuscule</b>.`},
- {key:'spec',  ok:s=>/[^a-zA-Z0-9]/.test(s),
-   html:_=>`Ton mot de passe doit contenir <b>un caractère spécial</b>.`},
- {key:'sum25', ok:s=>digitSum(s)===25,
-   html:s=>`La somme des chiffres doit faire <b>25</b>. (actuellement&nbsp;: ${digitSum(s)})`},
- {key:'month', ok:s=>includesAny(s,MONTHS),
-   html:_=>`Ton mot de passe doit contenir <b>un mois de l'année</b> (en anglais&nbsp;: january…december).`},
- {key:'roman', ok:s=>romanProduct(s)!==null,
-   html:_=>`Ton mot de passe doit contenir <b>un chiffre romain</b> (I, V, X, L, C, D, M — en majuscule).`},
- {key:'sponsor',ok:s=>includesAny(s,SPONSORS),
-   html:_=>`Ton mot de passe doit citer <b>un sponsor</b>&nbsp;: Pepsi, Starbucks ou Shell.`},
- {key:'rmul',  ok:s=>romanProduct(s)===35,
-   html:_=>`Les chiffres romains de ton mot de passe doivent <b>se multiplier pour faire 35</b>.`},
- {key:'moon',  ok:s=>s.includes(moon()),
-   html:_=>`Ton mot de passe doit inclure la <b>phase actuelle de la Lune</b> en emoji&nbsp;: <span class="emoji">${moon()}</span>`},
- {key:'elem',  ok:s=>ELEMENTS.some(e=>s.toLowerCase().includes(e.toLowerCase())),
-   html:_=>`Ton mot de passe doit contenir <b>un symbole d'élément à 2 lettres</b> du tableau périodique.`},
- {key:'captcha',ok:s=>s.includes(captcha),
-   html:_=>`Ton mot de passe doit inclure ce <b>CAPTCHA</b>&nbsp;: <span class="captcha">${captcha}</span> <button class="mini" onclick="refreshCaptcha()">↻ nouveau</button>`},
- {key:'prime', ok:s=>isPrime(plen(s)),
-   html:s=>`La <b>longueur</b> de ton mot de passe doit être un <b>nombre premier</b>. (actuellement&nbsp;: ${plen(s)})`},
- {key:'time',  ok:s=>times().some(t=>s.includes(t)),
-   html:_=>`Ton mot de passe doit inclure <b>l'heure actuelle</b>&nbsp;: <b>${times()[0]}</b>.`},
- {key:'leap',  ok:s=>hasLeap(s),
-   html:_=>`Ton mot de passe doit contenir <b>une année bissextile</b>.`},
- {key:'egg',   ok:s=>s.includes('🥚'),
-   html:_=>`<span class="emoji">🥚</span> Voici ton œuf, <b>Paul</b>. Ne laisse pas ton mot de passe mourir.`},
- {key:'affirm',ok:s=>includesAny(s,AFFIRM),
-   html:_=>`Ton mot de passe doit contenir une <b>affirmation positive</b>&nbsp;: « I am loved », « I am enough » ou « I am worthy ».`},
- {key:'strong',ok:s=>s.includes('💪'),
-   html:_=>`Ton mot de passe n'est pas assez fort <span class="emoji">💪</span> (ajoute l'emoji muscle).`},
- {key:'sacrifice',ok:s=>banned.length===2 && !banned.some(L=>s.toUpperCase().includes(L)),
-   html:_=>sacrificeHTML()},
- {key:'fire',  ok:_=>fires()===0,
-   html:_=>`<span class="emoji">🔥</span> Ton mot de passe est <b>en feu</b>. Vite, supprime les flammes avant qu'elles ne le dévorent !`},
-];
+  function render(){
+    const states=[];
+    for(let i=0;i<unlocked;i++) states.push({i,ok:cfg.rules[i].ok(ctx),html:cfg.rules[i].html(ctx)});
+    const won=unlocked===cfg.rules.length && states.every(x=>x.ok);
+    for(const st of states){
+      let r=ruleEls[st.i];
+      if(!r){
+        const e=document.createElement('div');
+        e.innerHTML=`<div class="rule-head"><span class="badge"></span>`+
+                    `<span class="rule-no">Règle ${st.i+1}</span></div>`+
+                    `<div class="rule-body"></div>`;
+        r=ruleEls[st.i]={el:e,badge:e.querySelector('.badge'),
+                         body:e.querySelector('.rule-body'),lastHtml:'',lastOk:null};
+        listEl.appendChild(e);
+      }
+      if(r.lastOk!==st.ok){
+        r.el.className='rule '+(st.ok?'ok':'bad');
+        r.badge.textContent=st.ok?'✓':'✗';
+        r.el.style.order=st.ok?1:0;
+        r.lastOk=st.ok;
+      }
+      if(r.lastHtml!==st.html){ r.body.innerHTML=st.html; r.lastHtml=st.html; }
+    }
+    if(won && !winEl){
+      winEl=document.createElement('div');
+      winEl.className='win'; winEl.style.order=-1;
+      winEl.textContent=cfg.winMsg;
+      listEl.appendChild(winEl);
+    }else if(!won && winEl){ winEl.remove(); winEl=null; }
+    if(cfg.onRender) cfg.onRender(ctx);
+  }
 
-function sacrificeHTML(){
+  function onAct(e){
+    const b=e.target.closest('[data-act]'); if(!b) return;
+    const act=b.dataset.act, arg=b.dataset.arg;
+    if(cfg.actions && cfg.actions[act]) cfg.actions[act](ctx,arg,api);
+    evaluate();
+  }
+
+  return {
+    mount(rootEl){
+      root=rootEl;
+      if(cfg.buildPanel){ panelEl=cfg.buildPanel(ctx,api); if(panelEl){ root.appendChild(panelEl); panelEl.addEventListener('click',onAct); } }
+      listEl=document.createElement('div'); listEl.className='rules';
+      listEl.addEventListener('click',onAct);
+      root.appendChild(listEl);
+      timer=setInterval(evaluate,1000);
+      evaluate();
+    },
+    destroy(){ if(timer) clearInterval(timer); }
+  };
+}
+
+/* --- usine pour les jeux "texte + règles" --- */
+function makeTextGame(opts){
+  return {
+    key:opts.key, type:'text', emoji:opts.emoji, title:opts.title, sub:opts.sub,
+    desc:opts.desc, winMsg:opts.winMsg, rules:opts.rules,
+    onUnlock:opts.onUnlock, actions:opts.actions, init:opts.init,
+    buildPanel(ctx,api){
+      const box=document.createElement('div'); box.className='box';
+      const inp = opts.singleLine ? document.createElement('input') : document.createElement('textarea');
+      if(opts.singleLine){ inp.type='text'; inp.className='single'; }
+      inp.placeholder=opts.placeholder||'Commence à taper…';
+      inp.spellcheck=false; inp.autocomplete='off'; inp.autocapitalize='off';
+      inp.addEventListener('input',()=>{ ctx.s=inp.value; api.evaluate(); });
+      const meta=document.createElement('div'); meta.className='meta';
+      const count=document.createElement('span'); const foot=document.createElement('span');
+      foot.innerHTML=opts.footer||'🔴 The Aydan Game';
+      meta.append(count,foot); box.append(inp,meta);
+      ctx._ta=inp; ctx._count=count;
+      return box;
+    },
+    onRender(ctx){ if(ctx._count) ctx._count.textContent = opts.metaText?opts.metaText(ctx):(plen(ctx.s)+' caractères'); }
+  };
+}
+
+/* ================================================================== */
+/*  1 · The Aydan Game (mot de passe)                                  */
+/* ================================================================== */
+const SPONSORS=['pepsi','starbucks','shell'];
+const MONTHS=['january','february','march','april','may','june','july','august','september','october','november','december'];
+const AFFIRM=['i am loved','i am enough','i am worthy'];
+const ELEMENTS=['He','Li','Be','Ne','Na','Mg','Al','Si','Cl','Ar','Ca','Sc','Ti','Cr','Mn','Fe','Co','Ni','Cu','Zn','Ga','Ge','As','Se','Br','Kr','Rb','Sr','Zr','Nb','Mo','Ru','Rh','Pd','Ag','Cd','In','Sn','Sb','Te','Xe','Cs','Ba','La','Ce','Nd','Sm','Eu','Gd','Tb','Dy','Ho','Er','Tm','Yb','Lu','Hf','Ta','Re','Os','Ir','Pt','Au','Hg','Tl','Pb','Bi','Po','At','Rn','Ra','Th','Pa','Np','Pu'];
+function fires(s){return ((s||'').match(/🔥/gu)||[]).length;}
+function sacrificeHTML(c){
   let b='';
   for(const L of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'){
-    const chosen=banned.includes(L);
-    const dis=(!chosen && banned.length>=2)?'disabled':'';
-    b+=`<button class="${chosen?'chosen':''}" ${dis} onclick="sacrifice('${L}')">${L}</button>`;
+    const chosen=c.banned.includes(L);
+    const dis=(!chosen && c.banned.length>=2)?'disabled':'';
+    b+=`<button class="${chosen?'chosen':''}" ${dis} data-act="sacrifice" data-arg="${L}">${L}</button>`;
   }
-  const msg=banned.length<2
-    ? `Un sacrifice doit être fait. <b>Choisis ${2-banned.length} lettre(s)</b> que tu ne pourras plus utiliser.`
-    : `Tu as sacrifié <b>${banned.join(' et ')}</b>. Ces lettres sont désormais interdites.`;
+  const msg=c.banned.length<2
+    ? `Un sacrifice doit être fait. <b>Choisis ${2-c.banned.length} lettre(s)</b> que tu ne pourras plus utiliser.`
+    : `Tu as sacrifié <b>${c.banned.join(' et ')}</b>. Ces lettres sont désormais interdites.`;
   return msg+`<div class="letters">${b}</div>`;
 }
-
-/* --- effets de bord au déverrouillage --- */
-function onUnlock(key){
-  if(key==='egg'){ ta.value+='🥚'; }
-  if(key==='fire'){
-    for(let i=0;i<2;i++){
-      const v=ta.value,p=Math.random()*(v.length+1)|0;
-      ta.value=v.slice(0,p)+'🔥'+v.slice(p);
-    }
-  }
+function aydanGame(){
+  return makeTextGame({
+    key:'aydan', emoji:'🔐', title:'The Aydan Game',
+    sub:'Choisis un mot de passe. Bonne chance.',
+    desc:'Le jeu du mot de passe impossible', footer:'🔴 The Aydan Game',
+    placeholder:'Commence à taper…',
+    winMsg:'🎉 Gagné ! Ton mot de passe est imbattable… et inutilisable.',
+    init:()=>({s:'',captcha:gen(),banned:[]}),
+    onUnlock(key,api){
+      if(key==='egg'){ api.setText(api.ctx.s+'🥚'); }
+      if(key==='fire'){ for(let i=0;i<2;i++){ const v=api.ctx.s,p=Math.random()*(v.length+1)|0; api.setText(v.slice(0,p)+'🔥'+v.slice(p)); } }
+    },
+    actions:{
+      refreshCaptcha:(c)=>{ c.captcha=gen(); },
+      sacrifice:(c,arg)=>{ if(c.banned.length<2 && !c.banned.includes(arg)) c.banned.push(arg); }
+    },
+    rules:[
+      {key:'len5',  ok:c=>plen(c.s)>=5, html:_=>`Ton mot de passe doit faire au moins <b>5 caractères</b>.`},
+      {key:'num',   ok:c=>/\d/.test(c.s), html:_=>`Ton mot de passe doit contenir <b>un chiffre</b>.`},
+      {key:'upper', ok:c=>/[A-Z]/.test(c.s), html:_=>`Ton mot de passe doit contenir <b>une majuscule</b>.`},
+      {key:'spec',  ok:c=>/[^a-zA-Z0-9]/.test(c.s), html:_=>`Ton mot de passe doit contenir <b>un caractère spécial</b>.`},
+      {key:'sum25', ok:c=>digitSum(c.s)===25, html:c=>`La somme des chiffres doit faire <b>25</b>. (actuellement&nbsp;: ${digitSum(c.s)})`},
+      {key:'month', ok:c=>includesAny(c.s,MONTHS), html:_=>`Ton mot de passe doit contenir <b>un mois de l'année</b> (en anglais&nbsp;: january…december).`},
+      {key:'roman', ok:c=>romanProduct(c.s)!==null, html:_=>`Ton mot de passe doit contenir <b>un chiffre romain</b> (I, V, X, L, C, D, M — en majuscule).`},
+      {key:'sponsor',ok:c=>includesAny(c.s,SPONSORS), html:_=>`Ton mot de passe doit citer <b>un sponsor</b>&nbsp;: Pepsi, Starbucks ou Shell.`},
+      {key:'rmul',  ok:c=>romanProduct(c.s)===35, html:_=>`Les chiffres romains de ton mot de passe doivent <b>se multiplier pour faire 35</b>.`},
+      {key:'moon',  ok:c=>c.s.includes(moonEmoji()), html:_=>`Ton mot de passe doit inclure la <b>phase actuelle de la Lune</b> en emoji&nbsp;: <span class="emoji">${moonEmoji()}</span>`},
+      {key:'elem',  ok:c=>ELEMENTS.some(e=>c.s.toLowerCase().includes(e.toLowerCase())), html:_=>`Ton mot de passe doit contenir <b>un symbole d'élément à 2 lettres</b> du tableau périodique.`},
+      {key:'captcha',ok:c=>c.s.includes(c.captcha), html:c=>`Ton mot de passe doit inclure ce <b>CAPTCHA</b>&nbsp;: <span class="captcha">${c.captcha}</span> <button class="mini" data-act="refreshCaptcha">↻ nouveau</button>`},
+      {key:'prime', ok:c=>isPrime(plen(c.s)), html:c=>`La <b>longueur</b> de ton mot de passe doit être un <b>nombre premier</b>. (actuellement&nbsp;: ${plen(c.s)})`},
+      {key:'time',  ok:c=>nowTimes().some(t=>c.s.includes(t)), html:_=>`Ton mot de passe doit inclure <b>l'heure actuelle</b>&nbsp;: <b>${nowTimes()[0]}</b>.`},
+      {key:'leap',  ok:c=>hasLeap(c.s), html:_=>`Ton mot de passe doit contenir <b>une année bissextile</b>.`},
+      {key:'egg',   ok:c=>c.s.includes('🥚'), html:_=>`<span class="emoji">🥚</span> Voici ton œuf, <b>Paul</b>. Ne laisse pas ton mot de passe mourir.`},
+      {key:'affirm',ok:c=>includesAny(c.s,AFFIRM), html:_=>`Ton mot de passe doit contenir une <b>affirmation positive</b>&nbsp;: « I am loved », « I am enough » ou « I am worthy ».`},
+      {key:'strong',ok:c=>c.s.includes('💪'), html:_=>`Ton mot de passe n'est pas assez fort <span class="emoji">💪</span> (ajoute l'emoji muscle).`},
+      {key:'sacrifice',ok:c=>c.banned.length===2 && !c.banned.some(L=>c.s.toUpperCase().includes(L)), html:c=>sacrificeHTML(c)},
+      {key:'fire',  ok:c=>fires(c.s)===0, html:_=>`<span class="emoji">🔥</span> Ton mot de passe est <b>en feu</b>. Vite, supprime les flammes avant qu'elles ne le dévorent !`}
+    ]
+  });
 }
 
-/* --- handlers globaux --- */
-window.refreshCaptcha=()=>{captcha=gen();evaluate();};
-window.sacrifice=L=>{
-  if(banned.length<2 && !banned.includes(L)) banned.push(L);
-  evaluate();
-};
-
-/* --- moteur --- */
-function evaluate(){
-  let loop=true;
-  while(loop){
-    loop=false;
-    let all=true;
-    for(let i=0;i<unlocked;i++){ if(!rules[i].ok(ta.value)){all=false;break;} }
-    if(all && unlocked<rules.length){
-      unlocked++;
-      const r=rules[unlocked-1];
-      if(!fired.has(r.key)){ fired.add(r.key); onUnlock(r.key); }
-      loop=true;
-    }
-  }
-  render();
+/* ================================================================== */
+/*  2 · The Username Game                                              */
+/* ================================================================== */
+const FRUITS=['🍎','🍌','🍇','🍊','🍓','🥝','🍑','🍍','🥭','🍒','🍉'];
+const COUNTRIES=['france','japan','brazil','canada','egypt','india','peru','mali','chad','cuba','spain','italy','china','kenya'];
+function usernameGame(){
+  const vowels=c=>(c.s.match(/[aeiouyAEIOUY]/g)||[]).length;
+  return makeTextGame({
+    key:'username', emoji:'🏷️', title:'The Username Game',
+    sub:'Trouve le pseudo parfait. Il est sûrement déjà pris.',
+    desc:'Le pseudo gamer impossible', footer:'🔴 The Username Game', singleLine:true,
+    placeholder:'Choisis un pseudo…',
+    winMsg:'🎉 Pseudo épique débloqué… mais il est déjà pris.',
+    rules:[
+      {key:'u1', ok:c=>plen(c.s)>=3, html:_=>`Au moins <b>3 caractères</b>.`},
+      {key:'u2', ok:c=>/[0-9]/.test(c.s), html:_=>`Doit contenir <b>un chiffre</b>.`},
+      {key:'u3', ok:c=>/[A-Z]/.test(c.s), html:_=>`Doit contenir <b>une majuscule</b>.`},
+      {key:'u4', ok:c=>c.s.length>0 && !/\s/.test(c.s), html:_=>`<b>Pas d'espace</b> dans un pseudo.`},
+      {key:'u5', ok:c=>FRUITS.some(f=>c.s.includes(f)), html:_=>`Doit contenir <b>un emoji de fruit</b> 🍎🍌🍇…`},
+      {key:'u6', ok:c=>isPrime(vowels(c)), html:c=>`Le <b>nombre de voyelles</b> doit être premier. (actuellement&nbsp;: ${vowels(c)})`},
+      {key:'u7', ok:c=>includesAny(c.s,COUNTRIES), html:_=>`Doit contenir <b>un pays</b> (en anglais&nbsp;: france, japan, brazil…).`},
+      {key:'u8', ok:c=>plen(c.s)>0 && plen(c.s)%3===0, html:c=>`La <b>longueur</b> doit être un <b>multiple de 3</b>. (actuellement&nbsp;: ${plen(c.s)})`},
+      {key:'u9', ok:c=>digitSum(c.s)===13, html:c=>`La <b>somme des chiffres</b> doit faire <b>13</b>. (actuellement&nbsp;: ${digitSum(c.s)})`},
+      {key:'u10',ok:c=>c.s.toLowerCase().includes(dayNow()), html:_=>`Doit contenir <b>le jour actuel</b> (en anglais&nbsp;: <b>${dayNow()}</b>).`},
+      {key:'u11',ok:c=>/^xX/.test(c.s) && /Xx$/.test(c.s), html:_=>`Un vrai gamer&nbsp;: ton pseudo doit <b>commencer par xX</b> et <b>finir par Xx</b>.`}
+    ]
+  });
 }
 
-const ruleEls={};   // index -> {el,badge,body,lastHtml,lastOk}
-let winEl=null;
-
-function render(){
-  const s=ta.value;
-  const states=[];
-  for(let i=0;i<unlocked;i++) states.push({i,ok:rules[i].ok(s),html:rules[i].html(s)});
-  const won=unlocked===rules.length && states.every(x=>x.ok);
-
-  // crée / met à jour chaque règle SANS jamais la déplacer (sinon l'anim boucle)
-  for(const st of states){
-    let r=ruleEls[st.i];
-    if(!r){                                   // nouvelle règle : créée + animée une seule fois
-      const el=document.createElement('div');
-      el.innerHTML=`<div class="rule-head"><span class="badge"></span>`+
-                   `<span class="rule-no">Règle ${st.i+1}</span></div>`+
-                   `<div class="rule-body"></div>`;
-      r=ruleEls[st.i]={el,badge:el.querySelector('.badge'),
-                       body:el.querySelector('.rule-body'),lastHtml:'',lastOk:null};
-      list.appendChild(el);                    // appendChild UNIQUEMENT à la création
-    }
-    if(r.lastOk!==st.ok){                      // change la classe, le badge et l'ordre visuel
-      r.el.className='rule '+(st.ok?'ok':'bad');
-      r.badge.textContent=st.ok?'✓':'✗';
-      r.el.style.order=st.ok?1:0;              // validées en bas, via CSS order (zéro déplacement DOM)
-      r.lastOk=st.ok;
-    }
-    if(r.lastHtml!==st.html){                  // change le corps seulement si différent
-      r.body.innerHTML=st.html;
-      r.lastHtml=st.html;
-    }
-  }
-
-  // bannière de victoire (order -1 = toujours en haut, sans déplacer les règles)
-  if(won && !winEl){
-    winEl=document.createElement('div');
-    winEl.className='win';winEl.style.order=-1;
-    winEl.textContent='🎉 Gagné ! Ton mot de passe est imbattable… et inutilisable.';
-    list.appendChild(winEl);
-  }else if(!won && winEl){ winEl.remove(); winEl=null; }
-
-  count.textContent=plen(s)+' caractères';
+/* ================================================================== */
+/*  3 · The Bio Game                                                   */
+/* ================================================================== */
+const HOBBIES=['gaming','coding','coffee','travel','music','fitness','reading','art','food','yoga'];
+const CITIES=['paris','tokyo','london','berlin','lyon','rome','oslo','madrid','dubai','seoul'];
+function bioGame(){
+  const words=c=>(c.s.trim().match(/\S+/g)||[]).length;
+  return makeTextGame({
+    key:'bio', emoji:'📝', title:'The Bio Game',
+    sub:'Écris ta bio de profil. Sois authentique. Et impossible.',
+    desc:'La bio de profil parfaite', footer:'🔴 The Bio Game',
+    placeholder:'Décris-toi en quelques mots…',
+    winMsg:'🎉 Bio validée. Toujours 0 abonné, mais quelle classe.',
+    rules:[
+      {key:'b1', ok:c=>plen(c.s)>=20, html:c=>`Au moins <b>20 caractères</b>. (${plen(c.s)})`},
+      {key:'b2', ok:c=>/#\w/.test(c.s), html:_=>`Ajoute <b>un hashtag</b> (#…).`},
+      {key:'b3', ok:c=>hasEmoji(c.s), html:_=>`Ajoute <b>un emoji</b>.`},
+      {key:'b4', ok:c=>/(she\/her|he\/him|they\/them)/i.test(c.s), html:_=>`Précise tes <b>pronoms</b>&nbsp;: she/her, he/him ou they/them.`},
+      {key:'b5', ok:c=>{const w=words(c);return w>0 && w%2===0;}, html:c=>`Le <b>nombre de mots</b> doit être pair. (${words(c)})`},
+      {key:'b6', ok:c=>includesAny(c.s,HOBBIES), html:_=>`Mentionne <b>un hobby</b> (gaming, coding, coffee, travel…).`},
+      {key:'b7', ok:c=>/(199\d|20[0-2]\d)/.test(c.s), html:_=>`Ajoute <b>une année</b> entre 1990 et 2029.`},
+      {key:'b8', ok:c=>includesAny(c.s,CITIES), html:_=>`Mentionne <b>une ville</b> (paris, tokyo, london…).`},
+      {key:'b9', ok:c=>c.s.includes('✨'), html:_=>`Une bio sans <span class="emoji">✨</span> n'est rien. Ajoute-la.`},
+      {key:'b10',ok:c=>/[.!?]\s*$/.test(c.s), html:_=>`Termine par une <b>ponctuation finale</b> (. ! ?).`},
+      {key:'b11',ok:c=>!/\bbio\b/i.test(c.s), html:_=>`Interdit d'écrire le mot « <b>bio</b> » dans ta bio.`}
+    ]
+  });
 }
 
-ta.addEventListener('input',evaluate);
-setInterval(evaluate,1000);   // pour l'heure qui change en direct
-evaluate();
+/* ================================================================== */
+/*  4 · The Tweet Game                                                 */
+/* ================================================================== */
+const TRENDS=['breaking','viral','ai','crypto','wordle','caturday'];
+function tweetGame(){
+  const tags=c=>(c.s.match(/#\w/g)||[]).length;
+  return makeTextGame({
+    key:'tweet', emoji:'🐦', title:'The Tweet Game',
+    sub:'Compose le tweet parfait. En 280 caractères pile.',
+    desc:'Le tweet de exactement 280 signes', footer:'🔴 The Tweet Game',
+    placeholder:'Quoi de neuf ?',
+    metaText:c=>plen(c.s)+' / 280',
+    winMsg:'🎉 Tweet publié. Tu l\'as supprimé 2 minutes plus tard.',
+    rules:[
+      {key:'t1', ok:c=>{const n=plen(c.s);return n>=1 && n<=280;}, html:c=>`Entre <b>1 et 280</b> caractères. (${plen(c.s)})`},
+      {key:'t2', ok:c=>/#\w/.test(c.s), html:_=>`Ajoute <b>un hashtag</b>.`},
+      {key:'t3', ok:c=>/@\w/.test(c.s), html:_=>`<b>Mentionne</b> quelqu'un (@…).`},
+      {key:'t4', ok:c=>hasEmoji(c.s), html:_=>`Ajoute <b>un emoji</b>.`},
+      {key:'t5', ok:c=>isPrime(tags(c)), html:c=>`Le <b>nombre de hashtags</b> doit être premier. (${tags(c)})`},
+      {key:'t6', ok:c=>/https?:\/\//.test(c.s), html:_=>`Ajoute <b>un lien</b> (https://…).`},
+      {key:'t7', ok:c=>!/\b[A-Z]{3,}\b/.test(c.s), html:_=>`<b>On ne crie pas</b>&nbsp;: aucun mot entièrement en MAJUSCULES.`},
+      {key:'t8', ok:c=>includesAny(c.s,TRENDS), html:_=>`Surfe sur une <b>tendance</b>&nbsp;: breaking, viral, ai, crypto, wordle…`},
+      {key:'t9', ok:c=>plen(c.s)===280, html:c=>`<b>Pile 280 caractères</b>. Pas un de plus, pas un de moins. (${plen(c.s)})`}
+    ]
+  });
+}
 
-/* ── Theme toggle ────────────────────────────────────────── */
+/* ================================================================== */
+/*  5 · The Form Game (formulaire d'inscription)                       */
+/* ================================================================== */
+function formGame(){
+  return {
+    key:'form', type:'custom', emoji:'🧾', title:'The Form Game',
+    sub:'Remplis le formulaire d\'inscription. Si tu y arrives.',
+    desc:'L\'inscription impossible',
+    winMsg:'🎉 Compte créé. Tu peux maintenant te déconnecter pour toujours.',
+    init:()=>({captcha:gen(),termsClicks:0,username:'',email:'',password:'',confirm:'',age:'',captchaInput:''}),
+    actions:{
+      refreshCaptcha:(c)=>{ c.captcha=gen(); if(c._cap) c._cap.textContent=c.captcha; },
+      terms:(c)=>{ c.termsClicks++; }
+    },
+    buildPanel(ctx,api){
+      const box=document.createElement('div'); box.className='box';
+      box.innerHTML=
+        `<div class="field"><label>Nom d'utilisateur</label><input data-f="username" autocomplete="off" autocapitalize="off"></div>`+
+        `<div class="field"><label>Email</label><input data-f="email" autocomplete="off" autocapitalize="off"></div>`+
+        `<div class="field"><label>Mot de passe</label><input data-f="password" type="text" autocomplete="off"></div>`+
+        `<div class="field"><label>Confirme le mot de passe</label><input data-f="confirm" type="text" autocomplete="off"></div>`+
+        `<div class="field"><label>Âge</label><input data-f="age" inputmode="numeric" autocomplete="off"></div>`+
+        `<div class="field"><label>CAPTCHA</label><div style="margin-bottom:8px"><span class="captcha" id="form-cap"></span> <button class="mini" data-act="refreshCaptcha">↻</button></div><input data-f="captchaInput" autocomplete="off" placeholder="Recopie le code"></div>`+
+        `<button class="terms-btn" data-act="terms" id="terms-btn">☐ J'accepte les conditions</button>`;
+      box.querySelectorAll('input[data-f]').forEach(inp=>{
+        inp.addEventListener('input',()=>{ ctx[inp.dataset.f]=inp.value; api.evaluate(); });
+      });
+      ctx._cap=box.querySelector('#form-cap'); ctx._cap.textContent=ctx.captcha;
+      ctx._terms=box.querySelector('#terms-btn');
+      return box;
+    },
+    onRender(ctx){
+      if(ctx._terms){
+        const n=ctx.termsClicks;
+        ctx._terms.textContent = n===0?"☐ J'accepte les conditions"
+          : n===1?"☐ Hmm… clique encore pour être sûr"
+          : n===2?"☐ Tu es vraiment, vraiment sûr ?"
+          : "☑ Accepté (à contrecœur)";
+      }
+    },
+    rules:[
+      {key:'f1', ok:c=>(c.username||'').trim().length>=3, html:_=>`Ton <b>nom d'utilisateur</b> doit faire au moins <b>3 caractères</b>.`},
+      {key:'f2', ok:c=>/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c.email||''), html:_=>`Entre une <b>adresse email valide</b>.`},
+      {key:'f3', ok:c=>/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c.email||'') && !/(gmail|outlook|hotmail|yahoo|icloud)\./i.test(c.email), html:_=>`Ton email ne doit <b>pas</b> venir d'un fournisseur connu (ni gmail, outlook, yahoo…).`},
+      {key:'f4', ok:c=>(c.password||'').length>=8, html:_=>`Le <b>mot de passe</b> doit faire au moins <b>8 caractères</b>.`},
+      {key:'f5', ok:c=>c.username && c.password.includes(c.username), html:_=>`Ton mot de passe doit <b>contenir ton nom d'utilisateur</b>. (Oui, on sait.)`},
+      {key:'f6', ok:c=>c.password.length>0 && c.confirm===[...c.password].reverse().join(''), html:_=>`La <b>confirmation</b> doit être ton mot de passe écrit <b>à l'envers</b>.`},
+      {key:'f7', ok:c=>{const n=+c.age;return isPrime(n)&&n>=18&&n<=99;}, html:_=>`Ton <b>âge</b> doit être un <b>nombre premier</b> entre 18 et 99.`},
+      {key:'f8', ok:c=>c.captchaInput===c.captcha && c.captcha.length>0, html:c=>`Recopie le <b>CAPTCHA</b> exactement&nbsp;: <span class="captcha">${c.captcha}</span>`},
+      {key:'f9', ok:c=>c.termsClicks>=3, html:_=>`Tu dois <b>accepter les conditions</b> (le bouton est… méfiant).`}
+    ]
+  };
+}
+
+/* ================================================================== */
+/*  6 · The Survey Game (questionnaire paradoxal)                      */
+/* ================================================================== */
+function optsHtml(q,labels,ctx){
+  return `<div class="opts">`+labels.map((l,i)=>
+    `<button class="opt${ctx.ans[q]===i?' sel':''}" data-act="ans" data-arg="${q}|${i}">${l}</button>`
+  ).join('')+`</div>`;
+}
+function surveyGame(){
+  const A='ans';
+  const defined=(c,...qs)=>qs.every(q=>c.ans[q]!=null);
+  const countA=c=>['q1','q2','q3','q4'].filter(q=>c.ans[q]===0).length;
+  return {
+    key:'survey', type:'custom', emoji:'📋', title:'The Survey Game',
+    sub:'Réponds correctement. Les bonnes réponses changent.',
+    desc:'Le questionnaire qui se contredit',
+    winMsg:'🎉 Sondage complété. Tes données ont déjà été revendues.',
+    init:()=>({ans:{}}),
+    actions:{ ans:(c,arg)=>{ const [q,i]=arg.split('|'); c.ans[q]=+i; } },
+    rules:[
+      {key:'q1', ok:c=>c.ans.q1===1, html:c=>`Choisis la réponse <b>B</b>.`+optsHtml('q1',['A','B','C','D'],c)},
+      {key:'q2', ok:c=>c.ans.q2!=null && c.ans.q2!==c.ans.q1, html:c=>`Choisis une réponse <b>différente</b> de la question 1.`+optsHtml('q2',['A','B','C','D'],c)},
+      {key:'q3', ok:c=>c.ans.q3!=null && c.ans.q3===c.ans.q1, html:c=>`Choisis la <b>même</b> lettre que la question 1.`+optsHtml('q3',['A','B','C','D'],c)},
+      {key:'q4', ok:c=>defined(c,'q1','q2','q3','q4') && ((c.ans.q1+c.ans.q2+c.ans.q3+c.ans.q4)%2===0), html:c=>`La <b>somme</b> de tes réponses (A=1, B=2, C=3, D=4) doit être <b>paire</b>.`+optsHtml('q4',['A','B','C','D'],c)},
+      {key:'q5', ok:c=>c.ans.q5!=null && c.ans.q5===countA(c), html:c=>`Combien de fois as-tu choisi <b>« A »</b> aux questions 1 à 4&nbsp;? (actuellement&nbsp;: ${countA(c)})`+optsHtml('q5',['0','1','2','3'],c)}
+    ]
+  };
+}
+
+/* ================================================================== */
+/*  7 · The Clicker Game                                               */
+/* ================================================================== */
+function clickerGame(){
+  return {
+    key:'clicker', type:'custom', emoji:'👆', title:'The Clicker Game',
+    sub:'Clique sur le bouton. Mais clique bien.',
+    desc:'Le bouton aux mille règles',
+    winMsg:'🎉 Tu as cliqué pour absolument rien. Magnifique.',
+    init:()=>({clicks:0,last:Date.now()}),
+    buildPanel(ctx,api){
+      const box=document.createElement('div'); box.className='box';
+      const wrap=document.createElement('div'); wrap.className='clicker';
+      const cnt=document.createElement('div'); cnt.className='click-count'; cnt.textContent='0';
+      const btn=document.createElement('button'); btn.className='click-btn'; btn.type='button'; btn.textContent='CLIC';
+      btn.addEventListener('click',()=>{ ctx.clicks++; ctx.last=Date.now(); cnt.textContent=ctx.clicks; api.evaluate(); });
+      wrap.append(cnt,btn); box.append(wrap); ctx._cnt=cnt;
+      return box;
+    },
+    onRender(ctx){ if(ctx._cnt) ctx._cnt.textContent=ctx.clicks; },
+    rules:[
+      {key:'k1', ok:c=>c.clicks>=1, html:_=>`Clique sur le <b>gros bouton</b>.`},
+      {key:'k2', ok:c=>c.clicks>0 && c.clicks%5===0, html:c=>`Le compteur doit être un <b>multiple de 5</b>. (${c.clicks})`},
+      {key:'k3', ok:c=>c.clicks%2===0, html:_=>`Le compteur doit être <b>pair</b>.`},
+      {key:'k4', ok:c=>c.clicks%3===0, html:_=>`Le compteur doit être un <b>multiple de 3</b>.`},
+      {key:'k5', ok:c=>digitSum(c.clicks)===3, html:c=>`La <b>somme des chiffres</b> du compteur doit faire <b>3</b>. (${digitSum(c.clicks)})`},
+      {key:'k6', ok:c=>Date.now()-c.last>=3000, html:_=>`Maintenant <b>arrête de cliquer</b> pendant <b>3 secondes</b>. ✋`}
+    ]
+  };
+}
+
+/* ================================================================== */
+/*  Registre + menu + routeur                                          */
+/* ================================================================== */
+const GAMES=[ aydanGame(), usernameGame(), bioGame(), tweetGame(), formGame(), surveyGame(), clickerGame() ];
+
+(function(){
+  const app=document.getElementById('app');
+  const titleEl=document.getElementById('game-title');
+  const subEl=document.getElementById('game-sub');
+  const listWrap=document.getElementById('game-list');
+  const menu=document.getElementById('menu');
+  const overlay=document.getElementById('menu-overlay');
+  const items={};
+  let current=null;
+
+  function openMenu(o){ menu.classList.toggle('open',o); overlay.classList.toggle('open',o); }
+  document.getElementById('menu-toggle').addEventListener('click',()=>openMenu(!menu.classList.contains('open')));
+  overlay.addEventListener('click',()=>openMenu(false));
+
+  GAMES.forEach(g=>{
+    const b=document.createElement('button'); b.className='game-item';
+    b.innerHTML=`<span class="gi-emoji">${g.emoji}</span><span><span class="gi-title">${g.title}</span><div class="gi-desc">${g.desc}</div></span>`;
+    b.addEventListener('click',()=>{ load(g.key); openMenu(false); });
+    listWrap.appendChild(b); items[g.key]=b;
+  });
+
+  function load(key){
+    const g=GAMES.find(x=>x.key===key)||GAMES[0];
+    if(current && current.destroy) current.destroy();
+    app.innerHTML='';
+    titleEl.textContent=g.title; subEl.textContent=g.sub; document.title=g.title;
+    Object.values(items).forEach(b=>b.classList.remove('active'));
+    items[g.key].classList.add('active');
+    current=createGame(g); current.mount(app);
+    localStorage.setItem('ag-game',g.key);
+  }
+
+  load(localStorage.getItem('ag-game')||'aydan');
+})();
+
+/* ================================================================== */
+/*  Theme toggle (clair / sombre)                                      */
+/* ================================================================== */
 (function(){
   const meta=document.querySelector('meta[name="theme-color"]');
   const sun=document.getElementById('tg-sun');
