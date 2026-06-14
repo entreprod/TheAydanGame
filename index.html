@@ -38,7 +38,11 @@
     min-height:100%;
     overflow-x:hidden;
   }
-  #grid{position:fixed;inset:0;z-index:-1;display:block}
+  body::before{
+    content:'';position:fixed;inset:0;bottom:auto;height:90px;z-index:50;
+    background:linear-gradient(to bottom,#000 0%,transparent 100%);
+    pointer-events:none;
+  }
   .wrap{
     max-width:720px;margin:0 auto;padding:64px 20px 120px;
     position:relative;z-index:1;
@@ -159,6 +163,7 @@
     --muted:#7a3535;
     background:radial-gradient(120% 120% at 50% 0%,#ffe5e5 0%,#fff4f4 55%,#fff8f8 100%);
   }
+  body.light::before{background:linear-gradient(to bottom,#fff8f8 0%,transparent 100%)}
   body.light h1{text-shadow:0 0 28px rgba(196,26,26,.3)}
   body.light .box{
     background:rgba(255,249,249,.92);
