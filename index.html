@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1a0303">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="description" content="The Aydan Game — choisis un mot de passe et survis à des règles de plus en plus absurdes. Un jeu de mot de passe impossible à gagner.">
 <title>The Aydan Game</title>
 <meta property="og:title" content="The Aydan Game">
@@ -44,6 +46,13 @@
     text-shadow:0 0 28px rgba(255,45,45,.45);
   }
   header p{margin-top:12px;color:var(--muted);font-size:15px}
+  .caret{
+    display:inline-block;width:.09em;height:.92em;margin-left:.08em;
+    vertical-align:-.08em;border-radius:2px;
+    background:var(--red);box-shadow:0 0 14px rgba(255,45,45,.7);
+    animation:blink 1.05s steps(1) infinite;
+  }
+  @keyframes blink{0%,49%{opacity:1}50%,100%{opacity:0}}
   .box{
     background:rgba(20,4,4,.72);
     border:1.5px solid var(--red-dim);
@@ -124,7 +133,7 @@
 <canvas id="grid"></canvas>
 <div class="wrap">
   <header>
-    <h1>The Aydan Game</h1>
+    <h1>The Aydan Game<span class="caret" aria-hidden="true"></span></h1>
     <p>Choisis un mot de passe. Bonne chance.</p>
   </header>
 
