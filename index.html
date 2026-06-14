@@ -175,20 +175,31 @@
   .click-count{font-size:46px;font-weight:800;color:var(--red);line-height:1}
   .click-btn{
     position:relative;overflow:hidden;
-    width:110px;height:110px;border-radius:50%;border:none;cursor:pointer;
-    background:radial-gradient(circle at 38% 30%,#ff9a9a 0%,var(--red) 48%,#8f1010 100%);
-    box-shadow:inset 0 5px 12px rgba(255,210,210,.5),inset 0 -12px 22px rgba(110,0,0,.55),0 14px 34px rgba(180,0,0,.5);
-    transition:transform .06s,box-shadow .06s;user-select:none;-webkit-tap-highlight-color:transparent;
-    touch-action:manipulation;-webkit-user-select:none;
+    width:104px;height:104px;border-radius:50%;border:none;cursor:pointer;
+    background:radial-gradient(circle at 40% 32%,#ff8f8f 0%,var(--red) 52%,#c41616 100%);
+    box-shadow:
+      0 0 0 9px #4a1010,
+      0 0 0 12px #2c0808,
+      0 13px 0 12px #6e0d0d,
+      0 16px 22px rgba(0,0,0,.55),
+      inset 0 6px 12px rgba(255,210,210,.45);
+    transition:transform .05s,box-shadow .05s;
+    user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;
+    margin:6px 0 24px;
   }
   .click-btn::before{
-    content:'';position:absolute;left:18%;top:9%;width:64%;height:44%;border-radius:50%;
-    background:radial-gradient(closest-side,rgba(255,255,255,.6),rgba(255,255,255,0));
+    content:'';position:absolute;left:20%;top:10%;width:60%;height:40%;border-radius:50%;
+    background:radial-gradient(closest-side,rgba(255,255,255,.55),rgba(255,255,255,0));
     pointer-events:none;
   }
   .click-btn:active{
-    transform:scale(.93);
-    box-shadow:inset 0 6px 16px rgba(90,0,0,.6),inset 0 -4px 10px rgba(255,200,200,.3),0 6px 16px rgba(180,0,0,.4);
+    transform:translateY(9px);
+    box-shadow:
+      0 0 0 9px #4a1010,
+      0 0 0 12px #2c0808,
+      0 4px 0 12px #6e0d0d,
+      0 6px 12px rgba(0,0,0,.5),
+      inset 0 6px 14px rgba(120,0,0,.4);
   }
 
   /* ── Bouton theme ──────────────────────────────────────── */
