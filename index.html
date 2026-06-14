@@ -59,6 +59,7 @@
     text-shadow:0 0 28px rgba(255,45,45,.45);
   }
   header p{margin-top:12px;color:var(--muted);font-size:15px}
+  header p b{color:var(--red-soft);font-weight:700}
   .caret{
     display:inline-block;width:.09em;height:.92em;margin-left:.08em;
     vertical-align:-.08em;border-radius:2px;
@@ -776,7 +777,9 @@ const GAMES=[ aydanGame(), usernameGame(), bioGame(), tweetGame(), formGame(), s
     const g=GAMES.find(x=>x.key===key)||GAMES[0];
     if(current && current.destroy) current.destroy();
     app.innerHTML='';
-    titleEl.textContent=g.title; subEl.textContent=g.sub; document.title=g.title;
+    titleEl.textContent='The Aydan Game';
+    subEl.innerHTML = g.key==='aydan' ? g.sub : '<b>'+g.title+'</b> — '+g.sub;
+    document.title='The Aydan Game';
     Object.values(items).forEach(b=>b.classList.remove('active'));
     items[g.key].classList.add('active');
     current=createGame(g); current.mount(app);
