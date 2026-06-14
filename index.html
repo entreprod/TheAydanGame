@@ -171,7 +171,7 @@
   body.light .opt.sel{color:#fff0f0}
 
   /* ── Clicker ───────────────────────────────────────────── */
-  .clicker{display:flex;flex-direction:column;align-items:center;gap:14px;padding:14px 0}
+  .clicker{display:flex;flex-direction:column;align-items:center;gap:14px;padding:14px 0;touch-action:manipulation}
   .click-count{font-size:46px;font-weight:800;color:var(--red);line-height:1}
   .click-btn{
     width:160px;height:160px;border-radius:50%;border:none;cursor:pointer;
@@ -179,6 +179,7 @@
     color:#160000;font-weight:800;font-size:22px;letter-spacing:.05em;
     box-shadow:0 12px 40px rgba(255,45,45,.4);
     transition:transform .06s;user-select:none;-webkit-tap-highlight-color:transparent;
+    touch-action:manipulation;-webkit-user-select:none;
   }
   .click-btn:active{transform:scale(.93)}
 
@@ -1033,6 +1034,8 @@ function clickerGame(){
       const cnt=document.createElement('div'); cnt.className='click-count'; cnt.textContent='0';
       const btn=document.createElement('button'); btn.className='click-btn'; btn.type='button'; btn.textContent='CLIC';
       btn.addEventListener('click',()=>{ ctx.clicks++; ctx.last=Date.now(); cnt.textContent=ctx.clicks; api.evaluate(); });
+      // empêche le double-tap-to-zoom lors d'appuis rapides (en plus de touch-action:manipulation)
+      btn.addEventListener('dblclick',e=>e.preventDefault());
       wrap.append(cnt,btn); box.append(wrap); ctx._cnt=cnt;
       return box;
     },
