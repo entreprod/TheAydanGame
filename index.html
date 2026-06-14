@@ -174,14 +174,22 @@
   .clicker{display:flex;flex-direction:column;align-items:center;gap:14px;padding:14px 0;touch-action:manipulation}
   .click-count{font-size:46px;font-weight:800;color:var(--red);line-height:1}
   .click-btn{
+    position:relative;overflow:hidden;
     width:110px;height:110px;border-radius:50%;border:none;cursor:pointer;
-    background:radial-gradient(circle at 40% 35%,var(--red-soft),var(--red));
-    color:#160000;font-weight:800;font-size:17px;letter-spacing:.05em;
-    box-shadow:0 12px 40px rgba(255,45,45,.4);
-    transition:transform .06s;user-select:none;-webkit-tap-highlight-color:transparent;
+    background:radial-gradient(circle at 38% 30%,#ff9a9a 0%,var(--red) 48%,#8f1010 100%);
+    box-shadow:inset 0 5px 12px rgba(255,210,210,.5),inset 0 -12px 22px rgba(110,0,0,.55),0 14px 34px rgba(180,0,0,.5);
+    transition:transform .06s,box-shadow .06s;user-select:none;-webkit-tap-highlight-color:transparent;
     touch-action:manipulation;-webkit-user-select:none;
   }
-  .click-btn:active{transform:scale(.93)}
+  .click-btn::before{
+    content:'';position:absolute;left:18%;top:9%;width:64%;height:44%;border-radius:50%;
+    background:radial-gradient(closest-side,rgba(255,255,255,.6),rgba(255,255,255,0));
+    pointer-events:none;
+  }
+  .click-btn:active{
+    transform:scale(.93);
+    box-shadow:inset 0 6px 16px rgba(90,0,0,.6),inset 0 -4px 10px rgba(255,200,200,.3),0 6px 16px rgba(180,0,0,.4);
+  }
 
   /* ── Bouton theme ──────────────────────────────────────── */
   #theme-toggle{
