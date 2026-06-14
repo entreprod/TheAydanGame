@@ -509,7 +509,7 @@ function aydanGame(){
   return makeTextGame({
     key:'aydan', emoji:'🔐', title:'The Aydan Game',
     sub:'Choisis un mot de passe. Bonne chance.',
-    desc:'Le jeu du mot de passe impossible', footer:'🔴 The Aydan Game',
+    desc:'Le jeu du mot de passe', footer:'🔴 The Aydan Game',
     placeholder:'Commence à taper…',
     winMsg:'🎉 Gagné ! Ton mot de passe est imbattable… et inutilisable.',
     init:()=>({s:'',captcha:gen(),banned:[]}),
@@ -556,7 +556,7 @@ function usernameGame(){
   return makeTextGame({
     key:'username', emoji:'🏷️', title:'The Username Game',
     sub:'Trouve le pseudo parfait. Il est sûrement déjà pris.',
-    desc:'Le pseudo gamer impossible', footer:'🔴 The Username Game', singleLine:true,
+    desc:'Le pseudo gamer', footer:'🔴 The Username Game', singleLine:true,
     placeholder:'Choisis un pseudo…',
     winMsg:'🎉 Pseudo épique débloqué… mais il est déjà pris.',
     rules:[
@@ -613,7 +613,7 @@ function tweetGame(){
   return makeTextGame({
     key:'tweet', emoji:'🐦', title:'The Tweet Game',
     sub:'Compose le tweet parfait. En 280 caractères pile.',
-    desc:'Le tweet de exactement 280 signes', footer:'🔴 The Tweet Game',
+    desc:'Le tweet de 280 signes', footer:'🔴 The Tweet Game',
     placeholder:'Quoi de neuf ?',
     metaText:c=>plen(c.s)+' / 280',
     winMsg:'🎉 Tweet publié. Tu l\'as supprimé 2 minutes plus tard.',
@@ -638,7 +638,7 @@ function formGame(){
   return {
     key:'form', type:'custom', emoji:'🧾', title:'The Form Game',
     sub:'Remplis le formulaire d\'inscription. Si tu y arrives.',
-    desc:'L\'inscription impossible',
+    desc:'Le formulaire d\'inscription',
     winMsg:'🎉 Compte créé. Tu peux maintenant te déconnecter pour toujours.',
     init:()=>({captcha:gen(),termsClicks:0,username:'',email:'',password:'',confirm:'',age:'',captchaInput:''}),
     actions:{
