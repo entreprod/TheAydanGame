@@ -1032,7 +1032,8 @@ function clickerGame(){
       const box=document.createElement('div'); box.className='box';
       const wrap=document.createElement('div'); wrap.className='clicker';
       const cnt=document.createElement('div'); cnt.className='click-count'; cnt.textContent='0';
-      const btn=document.createElement('button'); btn.className='click-btn'; btn.type='button'; btn.textContent='CLIC';
+      const btn=document.createElement('button'); btn.className='click-btn'; btn.type='button';
+      btn.setAttribute('aria-label','Cliquer');
       btn.addEventListener('click',()=>{ ctx.clicks++; ctx.last=Date.now(); cnt.textContent=ctx.clicks; api.evaluate(); });
       // empêche le double-tap-to-zoom lors d'appuis rapides (en plus de touch-action:manipulation)
       btn.addEventListener('dblclick',e=>e.preventDefault());
