@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Password Game</title>
+<style>
+  :root{
+    --bg:#0b0202;
+    --red:#ff2d2d;
+    --red-soft:#ff5a5a;
+    --red-dim:#5a1414;
+    --green:#28d17c;
+    --text:#f6e9e9;
+    --muted:#c89a9a;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background:radial-gradient(120% 120% at 50% 0%, #1a0303 0%, var(--bg) 55%, #050000 100%);
+    color:var(--text);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    min-height:100%;
+    overflow-x:hidden;
+  }
+  #grid{position:fixed;inset:0;z-index:-1;display:block}
+  .wrap{
+    max-width:720px;margin:0 auto;padding:64px 20px 120px;
+    position:relative;z-index:1;
+  }
+  header{text-align:center;margin-bottom:34px}
+  h1{
+    font-size:clamp(34px,6vw,52px);
+    font-weight:800;letter-spacing:-.02em;line-height:1;
+    color:var(--red);
+    text-shadow:0 0 28px rgba(255,45,45,.45);
+  }
+  header p{margin-top:12px;color:var(--muted);font-size:15px}
+  .box{
+    background:rgba(20,4,4,.72);
+    border:1.5px solid var(--red-dim);
+    border-radius:14px;
+    padding:14px;
+    backdrop-filter:blur(6px);
+    box-shadow:0 18px 50px rgba(0,0,0,.45);
+  }
+  textarea{
+    width:100%;min-height:120px;resize:vertical;
+    background:transparent;border:none;outline:none;
+    color:var(--text);font:500 19px/1.5 inherit;
+    caret-color:var(--red);
+  }
+  .meta{
+    display:flex;justify-content:space-between;align-items:center;
+    margin-top:8px;padding-top:10px;border-top:1px solid rgba(255,45,45,.16);
+    color:var(--muted);font-size:13px;
+  }
+  .rules{margin-top:22px;display:flex;flex-direction:column;gap:12px}
+  .rule{
+    border-radius:12px;padding:14px 16px;
+    border:1px solid;
+    animation:pop .22s ease;
+  }
+  @keyframes pop{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+  .rule.bad{
+    background:rgba(255,45,45,.07);
+    border-color:rgba(255,45,45,.42);
+  }
+  .rule.ok{
+    background:rgba(40,209,124,.06);
+    border-color:rgba(40,209,124,.32);
+  }
+  .rule-head{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+  .badge{
+    width:22px;height:22px;border-radius:50%;
+    display:grid;place-items:center;font-size:13px;font-weight:800;color:#160000;flex:0 0 auto;
+  }
+  .bad .badge{background:var(--red)}
+  .ok .badge{background:var(--green)}
+  .rule-no{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+  .bad .rule-no{color:var(--red-soft)}
+  .ok .rule-no{color:var(--green)}
+  .rule-body{font-size:16px;line-height:1.5}
+  .ok .rule-body{color:var(--muted)}
+  .rule-body b{color:var(--red-soft)}
+  .ok .rule-body b{color:var(--green)}
+  .captcha{
+    display:inline-block;padding:3px 12px;margin:0 4px;border-radius:6px;
+    background:repeating-linear-gradient(45deg,#2a0808,#2a0808 6px,#330a0a 6px,#330a0a 12px);
+    font-family:"Courier New",monospace;font-weight:700;font-size:20px;letter-spacing:5px;
+    color:#ffd2d2;transform:skewX(-7deg);user-select:none;border:1px solid var(--red-dim);
+  }
+  .mini{
+    background:var(--red-dim);color:#ffdede;border:none;border-radius:6px;
+    padding:4px 9px;font-size:13px;cursor:pointer;
+  }
+  .mini:hover{background:#7a1a1a}
+  .letters{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .letters button{
+    width:30px;height:30px;border-radius:6px;cursor:pointer;
+    background:#220606;border:1px solid var(--red-dim);color:var(--text);
+    font-weight:700;font-size:13px;
+  }
+  .letters button:hover:not(:disabled){border-color:var(--red)}
+  .letters button.chosen{background:var(--red);color:#160000;border-color:var(--red)}
+  .letters button:disabled{opacity:.28;cursor:not-allowed}
+  .emoji{font-size:22px;vertical-align:middle}
+  .win{
+    text-align:center;padding:26px;border-radius:14px;margin-bottom:14px;
+    background:rgba(40,209,124,.1);border:1.5px solid var(--green);
+    font-size:20px;font-weight:700;color:var(--green);
+  }
+</style>
+</head>
+<body>
+<canvas id="grid"></canvas>
+<div class="wrap">
+  <header>
+    <h1>The Aydan Game</h1>
+    <p>Choisis un mot de passe. Bonne chance.</p>
+  </header>
+
+  <div class="box">
+    <textarea id="pw" placeholder="Commence à taper…" spellcheck="false" autocomplete="off"></textarea>
+    <div class="meta">
+      <span id="count">0 caractères</span>
+      <span>🔴 The Password Game</span>
+    </div>
+  </div>
+
+  <div class="rules" id="rules"></div>
+</div>
+
+<script>
+/* ------------------------------------------------------------------ */
+/*  Grille animée réactive à la souris                                 */
+/* ------------------------------------------------------------------ */
+(function(){
+  const canvas=document.getElementById('grid');
+  const ctx=canvas.getContext('2d');
+  let W,H,cols,rows;
+  const SP=46, R=175;
+  const mouse={x:-9999,y:-9999};
+
+  function resize(){
+    W=canvas.width=innerWidth;
+    H=canvas.height=innerHeight;
+    cols=Math.ceil(W/SP)+2;
+    rows=Math.ceil(H/SP)+2;
+  }
+  addEventListener('resize',resize); resize();
+  addEventListener('mousemove',e=>{mouse.x=e.clientX;mouse.y=e.clientY;});
+  addEventListener('mouseleave',()=>{mouse.x=mouse.y=-9999;});
+
+  function line(p,q){
+    const g=Math.max(p.g,q.g);
+    ctx.strokeStyle='rgba(255,'+(38+g*70|0)+','+(38+g*45|0)+','+(0.05+g*0.6)+')';
+    ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke();
+  }
+  function frame(t){
+    ctx.clearRect(0,0,W,H);
+    ctx.lineWidth=1;
+    const pts=[];
+    for(let gy=0;gy<rows;gy++){
+      pts[gy]=[];
+      for(let gx=0;gx<cols;gx++){
+        let bx=gx*SP+Math.sin(t*0.0006+gy*0.45)*3;
+        let by=gy*SP+Math.cos(t*0.0006+gx*0.45)*3;
+        const dx=bx-mouse.x, dy=by-mouse.y, d=Math.hypot(dx,dy);
+        let g=0;
+        if(d<R){
+          const f=1-d/R; g=f;
+          const push=f*f*32/(d||1);
+          bx+=dx*push; by+=dy*push;
+        }
+        pts[gy][gx]={x:bx,y:by,g};
+      }
+    }
+    for(let gy=0;gy<rows;gy++)
+      for(let gx=0;gx<cols;gx++){
+        const p=pts[gy][gx];
+        if(gx<cols-1) line(p,pts[gy][gx+1]);
+        if(gy<rows-1) line(p,pts[gy+1][gx]);
+        if(p.g>0.15){
+          ctx.fillStyle='rgba(255,80,80,'+(p.g*0.9)+')';
+          ctx.beginPath();ctx.arc(p.x,p.y,1.6+p.g*2,0,7);ctx.fill();
+        }
+      }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+
+/* ------------------------------------------------------------------ */
+/*  Le jeu                                                             */
+/* ------------------------------------------------------------------ */
+const ta=document.getElementById('pw');
+const list=document.getElementById('rules');
+const count=document.getElementById('count');
+
+const SPONSORS=['pepsi','starbucks','shell'];
+const MONTHS=['january','february','march','april','may','june','july',
+              'august','september','october','november','december'];
+const AFFIRM=['i am loved','i am enough','i am worthy'];
+const ELEMENTS=['He','Li','Be','Ne','Na','Mg','Al','Si','Cl','Ar','Ca','Sc','Ti',
+  'Cr','Mn','Fe','Co','Ni','Cu','Zn','Ga','Ge','As','Se','Br','Kr','Rb','Sr','Zr',
+  'Nb','Mo','Ru','Rh','Pd','Ag','Cd','In','Sn','Sb','Te','Xe','Cs','Ba','La','Ce',
+  'Nd','Sm','Eu','Gd','Tb','Dy','Ho','Er','Tm','Yb','Lu','Hf','Ta','Re','Os','Ir',
+  'Pt','Au','Hg','Tl','Pb','Bi','Po','At','Rn','Ra','Th','Pa','Np','Pu'];
+
+const CHARS='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+let captcha=gen();
+let banned=[];          // sacrifice
+let unlocked=1;
+const fired=new Set();  // side-effects déjà déclenchés
+
+function gen(){let s='';for(let i=0;i<5;i++)s+=CHARS[Math.random()*CHARS.length|0];return s;}
+function plen(s){return [...s].length;}
+function isPrime(n){if(n<2)return false;for(let i=2;i*i<=n;i++)if(n%i===0)return false;return true;}
+function digitSum(s){return (s.match(/\d/g)||[]).reduce((a,c)=>a+ +c,0);}
+function includesAny(s,arr){const l=s.toLowerCase();return arr.some(x=>l.includes(x));}
+
+function romanInt(s){
+  const m={I:1,V:5,X:10,L:50,C:100,D:500,M:1000};let t=0;
+  for(let i=0;i<s.length;i++){t+=(m[s[i+1]]>m[s[i]])?-m[s[i]]:m[s[i]];}
+  return t;
+}
+function romanProduct(s){
+  const tk=s.match(/[IVXLCDM]+/g);
+  if(!tk)return null;
+  return tk.reduce((a,t)=>a*romanInt(t),1);
+}
+function hasLeap(s){
+  for(let i=0;i+4<=s.length;i++){
+    const seg=s.slice(i,i+4);
+    if(/^\d{4}$/.test(seg)){const y=+seg;if(y%4===0&&(y%100!==0||y%400===0))return true;}
+  }
+  return false;
+}
+function times(){
+  const d=new Date(),h=d.getHours(),m=String(d.getMinutes()).padStart(2,'0');
+  return [h+':'+m, String(h).padStart(2,'0')+':'+m];
+}
+function moon(){
+  const ref=Date.UTC(2000,0,6,18,14),syn=29.530588853;
+  let f=(((Date.now()-ref)/86400000)%syn+syn)%syn/syn;
+  return ['🌑','🌒','🌓','🌔','🌕','🌖','🌗','🌘'][Math.round(f*8)%8];
+}
+function fires(){return (ta.value.match(/🔥/gu)||[]).length;}
+
+/* --- définition des règles --- */
+const rules=[
+ {key:'len5',  ok:s=>plen(s)>=5,
+   html:_=>`Ton mot de passe doit faire au moins <b>5 caractères</b>.`},
+ {key:'num',   ok:s=>/\d/.test(s),
+   html:_=>`Ton mot de passe doit contenir <b>un chiffre</b>.`},
+ {key:'upper', ok:s=>/[A-Z]/.test(s),
+   html:_=>`Ton mot de passe doit contenir <b>une majuscule</b>.`},
+ {key:'spec',  ok:s=>/[^a-zA-Z0-9]/.test(s),
+   html:_=>`Ton mot de passe doit contenir <b>un caractère spécial</b>.`},
+ {key:'sum25', ok:s=>digitSum(s)===25,
+   html:s=>`La somme des chiffres doit faire <b>25</b>. (actuellement&nbsp;: ${digitSum(s)})`},
+ {key:'month', ok:s=>includesAny(s,MONTHS),
+   html:_=>`Ton mot de passe doit contenir <b>un mois de l'année</b> (en anglais&nbsp;: january…december).`},
+ {key:'roman', ok:s=>romanProduct(s)!==null,
+   html:_=>`Ton mot de passe doit contenir <b>un chiffre romain</b> (I, V, X, L, C, D, M — en majuscule).`},
+ {key:'sponsor',ok:s=>includesAny(s,SPONSORS),
+   html:_=>`Ton mot de passe doit citer <b>un sponsor</b>&nbsp;: Pepsi, Starbucks ou Shell.`},
+ {key:'rmul',  ok:s=>romanProduct(s)===35,
+   html:_=>`Les chiffres romains de ton mot de passe doivent <b>se multiplier pour faire 35</b>.`},
+ {key:'moon',  ok:s=>s.includes(moon()),
+   html:_=>`Ton mot de passe doit inclure la <b>phase actuelle de la Lune</b> en emoji&nbsp;: <span class="emoji">${moon()}</span>`},
+ {key:'elem',  ok:s=>ELEMENTS.some(e=>s.toLowerCase().includes(e.toLowerCase())),
+   html:_=>`Ton mot de passe doit contenir <b>un symbole d'élément à 2 lettres</b> du tableau périodique.`},
+ {key:'captcha',ok:s=>s.includes(captcha),
+   html:_=>`Ton mot de passe doit inclure ce <b>CAPTCHA</b>&nbsp;: <span class="captcha">${captcha}</span> <button class="mini" onclick="refreshCaptcha()">↻ nouveau</button>`},
+ {key:'prime', ok:s=>isPrime(plen(s)),
+   html:s=>`La <b>longueur</b> de ton mot de passe doit être un <b>nombre premier</b>. (actuellement&nbsp;: ${plen(s)})`},
+ {key:'time',  ok:s=>times().some(t=>s.includes(t)),
+   html:_=>`Ton mot de passe doit inclure <b>l'heure actuelle</b>&nbsp;: <b>${times()[0]}</b>.`},
+ {key:'leap',  ok:s=>hasLeap(s),
+   html:_=>`Ton mot de passe doit contenir <b>une année bissextile</b>.`},
+ {key:'egg',   ok:s=>s.includes('🥚'),
+   html:_=>`<span class="emoji">🥚</span> Voici ton œuf, <b>Paul</b>. Ne laisse pas ton mot de passe mourir.`},
+ {key:'affirm',ok:s=>includesAny(s,AFFIRM),
+   html:_=>`Ton mot de passe doit contenir une <b>affirmation positive</b>&nbsp;: « I am loved », « I am enough » ou « I am worthy ».`},
+ {key:'strong',ok:s=>s.includes('💪'),
+   html:_=>`Ton mot de passe n'est pas assez fort <span class="emoji">💪</span> (ajoute l'emoji muscle).`},
+ {key:'sacrifice',ok:s=>banned.length===2 && !banned.some(L=>s.toUpperCase().includes(L)),
+   html:_=>sacrificeHTML()},
+ {key:'fire',  ok:_=>fires()===0,
+   html:_=>`<span class="emoji">🔥</span> Ton mot de passe est <b>en feu</b>. Vite, supprime les flammes avant qu'elles ne le dévorent !`},
+];
+
+function sacrificeHTML(){
+  let b='';
+  for(const L of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'){
+    const chosen=banned.includes(L);
+    const dis=(!chosen && banned.length>=2)?'disabled':'';
+    b+=`<button class="${chosen?'chosen':''}" ${dis} onclick="sacrifice('${L}')">${L}</button>`;
+  }
+  const msg=banned.length<2
+    ? `Un sacrifice doit être fait. <b>Choisis ${2-banned.length} lettre(s)</b> que tu ne pourras plus utiliser.`
+    : `Tu as sacrifié <b>${banned.join(' et ')}</b>. Ces lettres sont désormais interdites.`;
+  return msg+`<div class="letters">${b}</div>`;
+}
+
+/* --- effets de bord au déverrouillage --- */
+function onUnlock(key){
+  if(key==='egg'){ ta.value+='🥚'; }
+  if(key==='fire'){
+    for(let i=0;i<2;i++){
+      const v=ta.value,p=Math.random()*(v.length+1)|0;
+      ta.value=v.slice(0,p)+'🔥'+v.slice(p);
+    }
+  }
+}
+
+/* --- handlers globaux --- */
+window.refreshCaptcha=()=>{captcha=gen();evaluate();};
+window.sacrifice=L=>{
+  if(banned.length<2 && !banned.includes(L)) banned.push(L);
+  evaluate();
+};
+
+/* --- moteur --- */
+function evaluate(){
+  let loop=true;
+  while(loop){
+    loop=false;
+    let all=true;
+    for(let i=0;i<unlocked;i++){ if(!rules[i].ok(ta.value)){all=false;break;} }
+    if(all && unlocked<rules.length){
+      unlocked++;
+      const r=rules[unlocked-1];
+      if(!fired.has(r.key)){ fired.add(r.key); onUnlock(r.key); }
+      loop=true;
+    }
+  }
+  render();
+}
+
+const ruleEls={};   // index -> {el,badge,body,lastHtml,lastOk}
+let winEl=null;
+
+function render(){
+  const s=ta.value;
+  const states=[];
+  for(let i=0;i<unlocked;i++) states.push({i,ok:rules[i].ok(s),html:rules[i].html(s)});
+  const won=unlocked===rules.length && states.every(x=>x.ok);
+
+  // crée / met à jour chaque règle SANS jamais la déplacer (sinon l'anim boucle)
+  for(const st of states){
+    let r=ruleEls[st.i];
+    if(!r){                                   // nouvelle règle : créée + animée une seule fois
+      const el=document.createElement('div');
+      el.innerHTML=`<div class="rule-head"><span class="badge"></span>`+
+                   `<span class="rule-no">Règle ${st.i+1}</span></div>`+
+                   `<div class="rule-body"></div>`;
+      r=ruleEls[st.i]={el,badge:el.querySelector('.badge'),
+                       body:el.querySelector('.rule-body'),lastHtml:'',lastOk:null};
+      list.appendChild(el);                    // appendChild UNIQUEMENT à la création
+    }
+    if(r.lastOk!==st.ok){                      // change la classe, le badge et l'ordre visuel
+      r.el.className='rule '+(st.ok?'ok':'bad');
+      r.badge.textContent=st.ok?'✓':'✗';
+      r.el.style.order=st.ok?1:0;              // validées en bas, via CSS order (zéro déplacement DOM)
+      r.lastOk=st.ok;
+    }
+    if(r.lastHtml!==st.html){                  // change le corps seulement si différent
+      r.body.innerHTML=st.html;
+      r.lastHtml=st.html;
+    }
+  }
+
+  // bannière de victoire (order -1 = toujours en haut, sans déplacer les règles)
+  if(won && !winEl){
+    winEl=document.createElement('div');
+    winEl.className='win';winEl.style.order=-1;
+    winEl.textContent='🎉 Gagné ! Ton mot de passe est imbattable… et inutilisable.';
+    list.appendChild(winEl);
+  }else if(!won && winEl){ winEl.remove(); winEl=null; }
+
+  count.textContent=plen(s)+' caractères';
+}
+
+ta.addEventListener('input',evaluate);
+setInterval(evaluate,1000);   // pour l'heure qui change en direct
+evaluate();
+</script>
+</body>
+</html>
