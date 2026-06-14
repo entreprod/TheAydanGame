@@ -867,7 +867,6 @@ function formGame(){
   const valid=e=>/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e||'');
   const local=e=>(e||'').split('@')[0]||'';
   const tld=e=>{const m=(e||'').split('.');return m.length>1?m[m.length-1].toLowerCase():'';};
-  const rev=s=>[...(s||'')].reverse().join('');
   return {
     key:'form', type:'custom', emoji:'🧾', title:'The Form Game',
     sub:'Remplis le formulaire d\'inscription. Si tu y arrives.',
@@ -938,7 +937,7 @@ function formGame(){
       {key:'f23',ok:c=>c.username && (c.password||'').includes(c.username), html:_=>`Le mot de passe doit <b>contenir ton nom d'utilisateur</b>. (Oui, on sait.)`},
       {key:'f24',ok:c=>!/password/i.test(c.password||''), html:_=>`Le mot de passe ne doit pas contenir le mot « <b>password</b> ». Sérieux.`},
       {key:'f25',ok:c=>(c.password||'').length>0 && !/\s/.test(c.password||''), html:_=>`Le mot de passe ne doit contenir <b>aucun espace</b>.`},
-      {key:'f26',ok:c=>(c.password||'').length>0 && c.confirm===rev(c.password), html:_=>`La <b>confirmation</b> doit être ton mot de passe écrit <b>à l'envers</b>.`, hint:_=>`Recopie le mot de passe en inversant l'ordre des caractères.`},
+      {key:'f26',ok:c=>(c.password||'').length>0 && c.confirm===c.password, html:_=>`La <b>confirmation</b> doit être <b>identique</b> au mot de passe.`, hint:_=>`Recopie exactement le même mot de passe dans le champ de confirmation.`},
       {key:'f27',ok:c=>/^\d+$/.test((c.age||'').trim()), html:_=>`Ton <b>âge</b> doit être un nombre entier.`},
       {key:'f28',ok:c=>isPrime(+c.age), html:_=>`Ton âge doit être un <b>nombre premier</b>.`, now:c=>c.age||'—'},
       {key:'f29',ok:c=>{const n=+c.age;return n>=18&&n<=99;}, html:_=>`Ton âge doit être <b>entre 18 et 99</b>.`, hint:_=>`Premiers valides&nbsp;: 19, 23, 29, 31, 37, 41, 43, 47, 53…`},
